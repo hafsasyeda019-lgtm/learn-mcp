@@ -15,9 +15,9 @@ Date: 2026-12-06
 
 | Check | Passed? | What I read |
 | --- | --- | --- |
-| 1. Git and GitHub | Pending: passes when this file is committed, tagged `step-00-done` and pushed in GitHub Desktop | — |
+| 1. Git and GitHub | Yes | — |
 | 2. The terminal | Yes | — |
-| 3. Reading TypeScript | Yes | — |
+| 3. Reading TypeScript | Yes | 13.1, 14.9 |
 | 4. HTTP, JSON and APIs | Yes | — |
 | 5. SQL basics | Yes | — |
 | 6. Keeping secrets safe | Yes | — |
@@ -25,8 +25,6 @@ Date: 2026-12-06
 
 ## Reflection
 
-<!-- Write these three lines yourself, in your own words. -->
-
-- What I learned:
-- What was hard, and how I got past it:
-- What I will learn next on my own:
+- What I learned: i   learn basic knowledge of sql and json http also
+- What was hard, and how I got past it: the typescript part was hard but i read the chapters from panaversity and got it
+- What I will learn next on my own: i will learn more about typescript
