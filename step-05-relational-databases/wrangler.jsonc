@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while graded.
+  "name": "learn-mcp-step-05",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on by
+  // default for compatibility dates from 2026-08-04.
+  "compatibility_date": "2026-12-08",
+  // D1 holds sign-in data only: users, sessions, companies, members and the
+  // OAuth clients and tokens. Business data never goes here: from step 5 it
+  // lives in Neon Postgres (DATABASE_URL, a secret).
+  // The id is from `wrangler d1 create learn-mcp-step-05-auth`.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-05-auth",
+      "database_id": "72a7acd2-bbdd-405e-b555-8f874c8b13c7",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker. Better Auth uses it as the token
+  // issuer and the MCP resource. Locally, .dev.vars overrides it with
+  // http://localhost:8787. Not a secret.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-05.hafsasyeda019.workers.dev"
+  },
+  // Some packages import Zod as "zod", others as "zod/v4". Bundled separately,
+  // that gives two copies of Zod and the Worker stops at startup with
+  // "ZodLazy is not a constructor". Pointing "zod/v4" at "zod" keeps one copy.
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

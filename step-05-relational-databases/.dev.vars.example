@@ -1,0 +1,14 @@
+# Step 05 local secrets. Copy this file to .dev.vars and fill in real values.
+# Never commit .dev.vars (it is in .gitignore).
+
+# Signs Better Auth's cookies and OAuth requests. At least 32 random characters.
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# Locally the Worker runs at localhost:8787. The deployed address is in wrangler.jsonc "vars".
+BETTER_AUTH_URL=http://localhost:8787
+
+# Step 05: your Neon branch's connection string (Neon console > the branch >
+# Connect). Use the dev branch while experimenting. It holds a password: never
+# commit it or paste it anywhere public.
+DATABASE_URL=postgresql://replace-with-user:replace-with-password@replace-with-host/neondb?sslmode=verify-full
