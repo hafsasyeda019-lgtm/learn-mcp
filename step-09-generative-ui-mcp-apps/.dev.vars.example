@@ -1,0 +1,36 @@
+# Step 09 local secrets. Copy this file to .dev.vars and fill in real values.
+# Never commit .dev.vars (it is in .gitignore).
+
+# Signs Better Auth's cookies and OAuth requests. At least 32 random characters.
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# Locally the Worker runs at localhost:8787. The deployed address is in wrangler.jsonc "vars".
+BETTER_AUTH_URL=http://localhost:8787
+
+# OWNER connection strings (neondb_owner), for the migration, seed and
+# password scripts and for test setup only. The Worker never uses them.
+# Neon console > the branch > Connect.
+#   DATABASE_URL       the step-09-dev branch (local dev and tests)
+#   PROD_DATABASE_URL  the step-09 branch (what the deployed Worker uses)
+DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-step-09-dev-host/neondb?sslmode=verify-full
+PROD_DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-step-09-host/neondb?sslmode=verify-full
+
+# The connector role's password (migration 005 creates the role, without one).
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+APP_DB_PASSWORD=replace-with-at-least-24-random-characters
+
+# The CONNECTOR connection string (stockroom_app) on step-09-dev, used by the
+# tests as the Hyperdrive binding. Direct host, no "-pooler".
+# Step 07: `npm run setup:env` fills this in for you from DATABASE_URL and
+# APP_DB_PASSWORD. The enterprise database's strings are derived from these
+# (same branch, database stockroom_enterprise), so there is nothing else to add.
+APP_DATABASE_URL=postgresql://stockroom_app:replace-with-app-password@replace-with-step-09-dev-host/neondb?sslmode=require
+
+# Step 08: Workers AI for `npm run embed` and `npm run eval:retrieval`, which
+# run on your machine (the Worker itself uses its AI binding, no token).
+# Dashboard > Workers AI > Use REST API > Create a Workers AI API Token.
+# Account id: `npx wrangler whoami`. NOT named CLOUDFLARE_*: Wrangler would
+# pick those up and use this small token for deploys too.
+WORKERS_AI_ACCOUNT_ID=replace-with-your-account-id
+WORKERS_AI_API_TOKEN=replace-with-a-workers-ai-token
