@@ -1,0 +1,68 @@
+// Step 06: the ONE place the Worker opens a database connection or a
+// transaction. Every tool goes through forTenant(); nothing else imports pg.
+//
+// Why a new Client for every call: a Worker must not keep connections (or any
+// data) in memory between requests. That used to be slow (a fresh TLS
+// handshake to Neon every time), but now the connection string comes from
+// Hyperdrive, which keeps a pool of open connections near the Worker. Our
+// "new Client" only talks to that nearby pool, so it is cheap.
+//
+// Why one company per TRANSACTION: Hyperdrive shares its pooled connections
+// between requests. set_config('app.tenant_id', $1, true) (the `true` means
+// "local to this transaction"), so the company is gone at COMMIT and the next
+// request on the same connection starts with no company (and sees no rows).
+// A plain SET would stay on the connection and leak into the next request
+// (book lesson 19.9).
+//
+// Why parameters ($1, $2) and never string building: values are sent apart
+// from the SQL text, so a name like O'Brien can't break or change a query.
+import { Client, type QueryResultRow } from "pg";
+
+// What a tool's queries get: a way to run SQL inside the open transaction.
+export interface Tx {
+  query<Row extends QueryResultRow>(sql: string, params?: unknown[]): Promise<Row[]>;
+}
+
+async function withClient<T>(connectionString: string, fn: (client: Client) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString });
+  // Without a listener, a dropped connection crashes the whole request. With
+  // one, it is logged (the message only, never rows) and the query fails normally.
+  client.on("error", (err) => console.error("Postgres connection error:", err.message));
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+const txOf = (client: Client): Tx => ({
+  query: async <Row extends QueryResultRow>(sql: string, params: unknown[] = []) => (await client.query<Row>(sql, params)).rows,
+});
+
+// Runs fn inside one transaction with the company set. All or nothing: if fn
+// throws, everything it wrote is rolled back.
+// orgId must come from the verified token (identity.ts), never from tool input.
+export async function forTenant<T>(connectionString: string, orgId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  if (!orgId) throw new Error("forTenant needs a company.");
+  return withClient(connectionString, async (client) => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
+      const result = await fn(txOf(client));
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    }
+  });
+}
+
+// TESTS ONLY: runs queries with NO company set, for the query check in
+// test/query-check.test.ts, which connects as the owner role (it bypasses
+// row-level security) to prove every query filters by org_id on its own.
+// The Worker never calls this.
+export async function unscopedForChecks<T>(connectionString: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return withClient(connectionString, (client) => fn(txOf(client)));
+}

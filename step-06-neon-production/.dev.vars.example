@@ -1,0 +1,25 @@
+# Step 06 local secrets. Copy this file to .dev.vars and fill in real values.
+# Never commit .dev.vars (it is in .gitignore).
+
+# Signs Better Auth's cookies and OAuth requests. At least 32 random characters.
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# Locally the Worker runs at localhost:8787. The deployed address is in wrangler.jsonc "vars".
+BETTER_AUTH_URL=http://localhost:8787
+
+# OWNER connection strings (neondb_owner), for the migration, seed and
+# password scripts and for test setup only. The Worker never uses them.
+# Neon console > the branch > Connect.
+#   DATABASE_URL       the step-06-dev branch (local dev and tests)
+#   PROD_DATABASE_URL  the step-06 branch (what the deployed Worker uses)
+DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-step-06-dev-host/neondb?sslmode=verify-full
+PROD_DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-step-06-host/neondb?sslmode=verify-full
+
+# The connector role's password (migration 005 creates the role, without one).
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+APP_DB_PASSWORD=replace-with-at-least-24-random-characters
+
+# The CONNECTOR connection string (stockroom_app) on step-06-dev, used by the
+# tests as the Hyperdrive binding. Direct host, no "-pooler".
+APP_DATABASE_URL=postgresql://stockroom_app:replace-with-app-password@replace-with-step-06-dev-host/neondb?sslmode=require
