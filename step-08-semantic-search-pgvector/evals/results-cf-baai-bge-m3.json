@@ -1,0 +1,71 @@
+{
+  "model": "@cf/baai/bge-m3",
+  "threshold": 0.48,
+  "found": 10,
+  "answered": 10,
+  "abstained": 2,
+  "offTopic": 2,
+  "ranAt": "2026-12-09T07:27:38.907Z",
+  "rows": [
+    {
+      "id": "a1",
+      "ok": true,
+      "detail": "found discounts:5 at 0.726"
+    },
+    {
+      "id": "a2",
+      "ok": true,
+      "detail": "found discounts:4 at 0.706"
+    },
+    {
+      "id": "a3",
+      "ok": true,
+      "detail": "found returns:4 at 0.624"
+    },
+    {
+      "id": "a4",
+      "ok": true,
+      "detail": "found credit-terms:3 at 0.787"
+    },
+    {
+      "id": "a5",
+      "ok": true,
+      "detail": "found discounts:7 at 0.539"
+    },
+    {
+      "id": "a6",
+      "ok": true,
+      "detail": "abstained (best 0.37)"
+    },
+    {
+      "id": "b1",
+      "ok": true,
+      "detail": "found discounts:5 at 0.713"
+    },
+    {
+      "id": "b2",
+      "ok": true,
+      "detail": "found discounts:4 at 0.724"
+    },
+    {
+      "id": "b3",
+      "ok": true,
+      "detail": "found returns:4 at 0.668"
+    },
+    {
+      "id": "b4",
+      "ok": true,
+      "detail": "found credit-terms:6 at 0.679"
+    },
+    {
+      "id": "b5",
+      "ok": true,
+      "detail": "found returns:6 at 0.699"
+    },
+    {
+      "id": "b6",
+      "ok": true,
+      "detail": "abstained (best 0.473)"
+    }
+  ]
+}

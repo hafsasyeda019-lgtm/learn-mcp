@@ -1,0 +1,71 @@
+{
+  "model": "test-embedder-v1",
+  "threshold": 0.25,
+  "found": 9,
+  "answered": 10,
+  "abstained": 2,
+  "offTopic": 2,
+  "ranAt": "2026-12-09T06:11:21.169Z",
+  "rows": [
+    {
+      "id": "a1",
+      "ok": true,
+      "detail": "found discounts:5 at 0.655"
+    },
+    {
+      "id": "a2",
+      "ok": false,
+      "detail": "MISSED discounts:4; got discounts:5 0.333, returns:6 0.32, discounts:7 0.309"
+    },
+    {
+      "id": "a3",
+      "ok": true,
+      "detail": "found returns:4 at 0.359"
+    },
+    {
+      "id": "a4",
+      "ok": true,
+      "detail": "found credit-terms:3 at 0.513"
+    },
+    {
+      "id": "a5",
+      "ok": true,
+      "detail": "found discounts:7 at 0.267"
+    },
+    {
+      "id": "a6",
+      "ok": true,
+      "detail": "abstained (best 0)"
+    },
+    {
+      "id": "b1",
+      "ok": true,
+      "detail": "found discounts:5 at 0.655"
+    },
+    {
+      "id": "b2",
+      "ok": true,
+      "detail": "found discounts:4 at 0.447"
+    },
+    {
+      "id": "b3",
+      "ok": true,
+      "detail": "found returns:4 at 0.424"
+    },
+    {
+      "id": "b4",
+      "ok": true,
+      "detail": "found credit-terms:6 at 0.283"
+    },
+    {
+      "id": "b5",
+      "ok": true,
+      "detail": "found returns:6 at 0.492"
+    },
+    {
+      "id": "b6",
+      "ok": true,
+      "detail": "abstained (best 0.239)"
+    }
+  ]
+}

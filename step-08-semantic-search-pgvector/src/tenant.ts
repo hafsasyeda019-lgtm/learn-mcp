@@ -1,0 +1,116 @@
+// Step 07: the tenant module. ONE tenant context per request, and the helpers
+// every later step uses to put the company into names and messages.
+//
+// The tenant context is { orgId, userId, role, tier }:
+//   orgId   the company, from the verified token's org_id claim. The user
+//           chose it on the company page when they connected, so a token
+//           speaks for one company for its whole life. No tool can change it.
+//   userId  the user, from the token's sub claim.
+//   role    read FRESH from D1's member table on every request, so a removed
+//           member or a demoted admin loses access on their very next call,
+//           not when the token runs out (book lesson 18.14).
+//   tier    "shared" or "enterprise", from D1's tenant table (migration
+//           0002). It tells the tenant router (db.ts) which database to use.
+//
+// Membership decides WHICH company's data a call may touch; the role decides
+// WHAT the call may do there. Nothing here reads a company or user ID from a
+// tool argument.
+import type { JWTPayload } from "jose";
+
+export type Role = "admin" | "member";
+export type Tier = "shared" | "enterprise";
+
+export interface TenantContext {
+  orgId: string;
+  userId: string;
+  role: Role;
+  tier: Tier;
+  // The Hyperdrive binding for a dedicated database, or null for the shared one.
+  dbBinding: string | null;
+  // The app holding the token, e.g. Claude's or ChatGPT's client metadata URL.
+  clientId: string;
+  // One id per request, carried into logs and (later) background work.
+  requestId: string;
+}
+
+export type TenantResult = { ok: true; tenant: TenantContext } | { ok: false; reason: string };
+
+// Better Auth's organization plugin also has an "owner" role; treat it as admin.
+export function toRole(stored: string): Role {
+  const roles = stored.split(",").map((r) => r.trim());
+  return roles.includes("admin") || roles.includes("owner") ? "admin" : "member";
+}
+
+export async function resolveTenant(db: D1Database, claims: JWTPayload): Promise<TenantResult> {
+  const userId = typeof claims.sub === "string" ? claims.sub : undefined;
+  const orgId = typeof claims.org_id === "string" ? claims.org_id : undefined;
+  const clientId = typeof claims.azp === "string" ? claims.azp : undefined;
+  if (!userId || !clientId) return { ok: false, reason: "The access token has no user. Reconnect the server to sign in again." };
+  if (!orgId) return { ok: false, reason: "The access token has no company. Reconnect the server and choose a company." };
+
+  // One query: is this user still a member, with which role, and which tier
+  // is the company on? A company with no tenant row is on the shared tier.
+  const row = await db
+    .prepare(
+      `SELECT m.role AS role, t.tier AS tier, t.db_binding AS dbBinding
+       FROM member m LEFT JOIN tenant t ON t.org_id = m.organizationId
+       WHERE m.organizationId = ? AND m.userId = ? LIMIT 1`,
+    )
+    .bind(orgId, userId)
+    .first<{ role: string; tier: string | null; dbBinding: string | null }>();
+  if (!row) {
+    return { ok: false, reason: "You are no longer a member of the company this connection was made for. Ask an admin, or reconnect and choose another company." };
+  }
+
+  const tier: Tier = row.tier === "enterprise" ? "enterprise" : "shared";
+  return {
+    ok: true,
+    tenant: {
+      orgId,
+      userId,
+      role: toRole(row.role),
+      tier,
+      dbBinding: tier === "enterprise" ? row.dbBinding : null,
+      clientId,
+      requestId: crypto.randomUUID(),
+    },
+  };
+}
+
+// ---- Tenant-scoped names. Built only from the verified context, never from input.
+
+// A part of a name may not contain ":" (the separator), so a crafted part can
+// never make one company's key look like another's.
+function safePart(part: string): string {
+  if (!part || part.includes(":")) throw new Error(`Invalid key part: ${JSON.stringify(part)}`);
+  return part;
+}
+
+// KV keys and cache entries: org:<orgId>:<parts...>
+// e.g. tenantKey(ctx, "settings") -> "org:abc:settings"
+export function tenantKey(ctx: Pick<TenantContext, "orgId">, ...parts: string[]): string {
+  return ["org", safePart(ctx.orgId), ...parts.map(safePart)].join(":");
+}
+
+// Per-user keys: org:<orgId>:user:<userId>:<parts...>
+export function userKey(ctx: Pick<TenantContext, "orgId" | "userId">, ...parts: string[]): string {
+  return tenantKey(ctx, "user", safePart(ctx.userId), ...parts);
+}
+
+// Durable Object names (step 11): per user, or per company with scope "org".
+export function tenantObjectName(ctx: Pick<TenantContext, "orgId" | "userId">, scope: "user" | "org" = "user"): string {
+  return scope === "org" ? tenantKey(ctx) : userKey(ctx);
+}
+
+// What every queue message, Workflow run, task and event carries (steps 12 to
+// 15). The handler re-checks the user's membership and role from these ids
+// before it touches data, because the user may have been removed since.
+export interface TenantEnvelope {
+  orgId: string;
+  userId: string;
+  requestId: string;
+}
+
+export function envelopeFor(ctx: TenantContext): TenantEnvelope {
+  return { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId };
+}

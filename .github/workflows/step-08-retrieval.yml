@@ -1,0 +1,50 @@
+# Step 08: the retrieval question set, on every change to the step.
+#
+# It runs in a throwaway Postgres with pgvector (no Neon, no Cloudflare, no
+# secrets), with the deterministic test embedder, and fails if "found in the
+# top three" or "correct abstentions" drops below evals/baseline.json.
+# The measured run with the real model (bge-m3) is `npm run eval:retrieval`
+# on your machine; its scores go in NOTES.md.
+name: step-08 retrieval eval
+
+on:
+  push:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-retrieval.yml"]
+  pull_request:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08-retrieval.yml"]
+  workflow_dispatch:
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # Throwaway values for a database that lives only for this run.
+          POSTGRES_USER: neondb_owner
+          POSTGRES_PASSWORD: ci-only-owner-password
+          POSTGRES_DB: neondb
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U neondb_owner" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://neondb_owner:ci-only-owner-password@localhost:5432/neondb
+      APP_DB_PASSWORD: ci-only-connector-password-0000
+      APP_DATABASE_URL: postgresql://stockroom_app:ci-only-connector-password-0000@localhost:5432/neondb
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+      - run: npm ci
+      - name: Apply the Neon migrations (001 to 008) to the throwaway database
+        run: node scripts/migrate.ts
+      - name: Give the connector role its password
+        run: node scripts/set-app-password.ts
+      - name: Run the question set and compare with the baseline
+        run: npm run eval:retrieval:ci

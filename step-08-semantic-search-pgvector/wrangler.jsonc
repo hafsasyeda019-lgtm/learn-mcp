@@ -1,0 +1,73 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker, so earlier steps stay live while graded.
+	"name": "learn-mcp-step-08",
+	"main": "src/index.ts",
+	// Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on by
+	// default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-09",
+	// D1 holds sign-in data only: users, sessions, companies, members and the
+	// OAuth clients and tokens. Business data never goes here: it lives in
+	// Neon Postgres, reached through Hyperdrive (below).
+	// The id is from `wrangler d1 create learn-mcp-step-08-auth`.
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-08-auth",
+			"database_id": "f77dd47c-d2da-4cb4-bac1-a70d836818d4",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Neon through Hyperdrive, as the connector role stockroom_app (NOBYPASSRLS),
+	// with query caching OFF: a cache keys on the SQL text only, not on the
+	// company set by set_config, so it could hand one company another's rows.
+	// Step 07: TWO configs, picked by the tenant router (src/db.ts):
+	//   HYPERDRIVE             the shared database (neondb on the step-08 branch):
+	//                          shared tables + row-level security
+	//   HYPERDRIVE_ENTERPRISE  the enterprise tier's dedicated database
+	//                          (stockroom_enterprise on the step-08 branch)
+	// The ids come from `npm run hyperdrive:create`. They hold no password.
+	// Locally, wrangler dev reads both connection strings from the git-ignored
+	// .env file (CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>).
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "6c7bf19a4ac1424683180ef3fc47d53a"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "f8ee14a896274864aa5c504e816f6e96"
+		}
+	],
+	// Step 07: a small cache for per-company settings. Every key starts with
+	// org:<orgId>: (tenantKey in src/tenant.ts), so companies never share one.
+	// The id is from `wrangler kv namespace create learn-mcp-step-08-cache`.
+	"kv_namespaces": [
+		{
+			"binding": "CACHE",
+			"id": "d61b418e199b4f059985d06f714bd3bd"
+		}
+	],
+	// Step 08: Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 numbers per
+	// text). Used by search_sales_policy, find_products and add_policy_document
+	// to embed questions and new documents. The AI binding always runs on
+	// Cloudflare, so tests switch to the test embedder instead (vitest.config.ts).
+	"ai": {
+		"binding": "AI"
+	},
+	// The public address of this Worker. Better Auth uses it as the token
+	// issuer and the MCP resource. Locally, .dev.vars overrides it with
+	// http://localhost:8787. Not a secret.
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-08.hafsasyeda019.workers.dev"
+	},
+	// Some packages import Zod as "zod", others as "zod/v4". Bundled separately,
+	// that gives two copies of Zod and the Worker stops at startup with
+	// "ZodLazy is not a constructor". Pointing "zod/v4" at "zod" keeps one copy.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"observability": {
+		"enabled": true
+	}
+}

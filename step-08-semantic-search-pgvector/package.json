@@ -1,0 +1,48 @@
+{
+  "name": "learn-mcp-step-08",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-08-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-08-auth --remote",
+    "auth:generate": "auth generate --config auth.cli.ts --output migrations/0001_better_auth.sql",
+    "db:migrate:neon": "node --env-file=.dev.vars scripts/migrate.ts",
+    "db:migrate:prod": "node --env-file=.dev.vars scripts/migrate.ts --prod",
+    "db:app-password": "node --env-file=.dev.vars scripts/set-app-password.ts",
+    "db:app-password:prod": "node --env-file=.dev.vars scripts/set-app-password.ts --prod",
+    "hyperdrive:create": "node --env-file=.dev.vars scripts/create-hyperdrive.ts",
+    "db:seed": "node --env-file=.dev.vars scripts/seed-my-company.ts",
+    "db:seed:prod": "node --env-file=.dev.vars scripts/seed-my-company.ts --prod",
+    "db:migrate:all": "npm run db:migrate:neon && npm run db:migrate:prod",
+    "setup:env": "node --env-file=.dev.vars scripts/setup-env.ts",
+    "tenant:enterprise": "node scripts/set-tier.ts --enterprise",
+    "tenant:shared": "node scripts/set-tier.ts",
+    "embed": "node --env-file=.dev.vars scripts/embed.ts",
+    "embed:prod": "node --env-file=.dev.vars scripts/embed.ts --prod",
+    "eval:retrieval": "node --env-file=.dev.vars scripts/eval-retrieval.ts",
+    "eval:retrieval:ci": "node --env-file-if-exists=.dev.vars scripts/eval-retrieval.ts --test-embedder --ci"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.4",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.30",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.1"
+  }
+}
