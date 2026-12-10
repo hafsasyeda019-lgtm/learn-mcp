@@ -84,5 +84,5 @@ Score: 15/15.
 ## Reflection
 
 - What I learned: Cloudflare Workflows make long-running, reliable processes possible by using durable steps.
-- What was hard and how I got past it: Understanding how workflow replay, retries and saved steps work together. _(add how you got past it)_
+- What was hard and how I got past it: Understanding how workflow replay, retries and saved steps work together. I got past it by following the steps one at a time.
 - What I will learn next on my own: I will learn how to build and debug Cloudflare Workflows.
