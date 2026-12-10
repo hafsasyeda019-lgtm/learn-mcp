@@ -5,7 +5,7 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { ENTERPRISE_DB, withDatabase } from "./scripts/tenant-dbs.ts";
 
-// Runs the tests inside the real Workers runtime (workerd), using our wrangler
+// Runs the tests inside the real Workers runtime (workerd), using our cf
 // config, with a local D1 that starts empty for every test file.
 //
 // The sales tools need real Postgres: a mock can't catch a wrong SQL
@@ -31,7 +31,7 @@ function devVar(name: string): string {
 
 export default defineConfig(async () => {
   // The plugin builds the HYPERDRIVE binding from this variable, the same one
-  // wrangler dev reads from .env. Set here, it only lives for the test run.
+  // cf dev reads from .env. Set here, it only lives for the test run.
   process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = devVar("APP_DATABASE_URL");
   process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE = withDatabase(devVar("APP_DATABASE_URL"), ENTERPRISE_DB);
   // The Better Auth tables, applied to the local test D1 by test/apply-migrations.ts.
@@ -39,7 +39,9 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        // Step 12: the Worker, its bindings, queues and Durable Object come from
+        // cloudflare.config.ts (the old wrangler.jsonc is gone).
+        config: true,
         // Step 08: never reach Cloudflare from a test. The AI binding would
         // otherwise call Workers AI (network, a login, and cost); the Worker
         // uses the deterministic test embedder instead (EMBEDDER below).

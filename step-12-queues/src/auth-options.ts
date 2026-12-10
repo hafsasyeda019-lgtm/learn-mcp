@@ -31,7 +31,7 @@ const SCOPES = ["openid", "profile", "email", "offline_access", MCP_SCOPE];
 export interface AuthSettings {
   // This Worker's public address, e.g. https://learn-mcp-step-12.<you>.workers.dev
   baseURL: string;
-  // Signs session cookies and the OAuth query. From .dev.vars or a Wrangler secret.
+  // Signs session cookies and the OAuth query. From .dev.vars or a deployed secret (cf workers secrets update).
   secret: string;
   // The D1 binding. Missing only when the CLI loads this file to write the schema.
   db?: D1Database;

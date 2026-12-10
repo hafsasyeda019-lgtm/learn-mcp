@@ -114,3 +114,50 @@ export interface TenantEnvelope {
 export function envelopeFor(ctx: TenantContext): TenantEnvelope {
   return { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId };
 }
+
+// Step 12: the re-check background work makes before it touches data. A
+// queue message can be handled minutes after the request that sent it, and
+// the user may have been removed or demoted since, so the role captured back
+// then is never trusted. One D1 query, like resolveTenant, but from the
+// envelope's ids instead of a token:
+//   company  null if the company no longer exists (nothing may be written)
+//   role     the user's role in it NOW, or null if they are no longer a member
+// The tier comes with the company, so the work still reaches the right
+// database to record WHY it stopped, even when the user is gone.
+export interface EnvelopeCheck {
+  company: { tier: Tier; dbBinding: string | null } | null;
+  role: Role | null;
+}
+
+export async function recheckEnvelope(db: D1Database, envelope: TenantEnvelope): Promise<EnvelopeCheck> {
+  const row = await db
+    .prepare(
+      `SELECT o.id AS orgId, m.role AS role, t.tier AS tier, t.db_binding AS dbBinding
+       FROM organization o
+       LEFT JOIN member m ON m.organizationId = o.id AND m.userId = ?
+       LEFT JOIN tenant t ON t.org_id = o.id
+       WHERE o.id = ? LIMIT 1`,
+    )
+    .bind(envelope.userId, envelope.orgId)
+    .first<{ orgId: string; role: string | null; tier: string | null; dbBinding: string | null }>();
+  if (!row) return { company: null, role: null };
+  const tier: Tier = row.tier === "enterprise" ? "enterprise" : "shared";
+  return {
+    company: { tier, dbBinding: tier === "enterprise" ? row.dbBinding : null },
+    role: row.role === null ? null : toRole(row.role),
+  };
+}
+
+// The tenant context background work runs under: the envelope's company and
+// user, with the role and tier from the re-check above (never from the message).
+export function backgroundTenant(envelope: TenantEnvelope, check: EnvelopeCheck & { company: NonNullable<EnvelopeCheck["company"]> }, clientId: string): TenantContext {
+  return {
+    orgId: envelope.orgId,
+    userId: envelope.userId,
+    role: check.role ?? "member",
+    tier: check.company.tier,
+    dbBinding: check.company.dbBinding,
+    clientId,
+    requestId: envelope.requestId,
+  };
+}

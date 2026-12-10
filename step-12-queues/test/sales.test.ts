@@ -22,6 +22,7 @@ describe("tool list", () => {
       "add_policy_document",
       "add_to_draft",
       "answer_business_question",
+      "bulk_import_orders",
       "clear_draft",
       "compare_designs",
       "create_order",
@@ -29,6 +30,7 @@ describe("tool list", () => {
       "find_products",
       "get_company_playbook",
       "get_company_settings",
+      "get_import_status",
       "get_order",
       "get_sales_summary",
       "invite_member",
@@ -43,11 +45,12 @@ describe("tool list", () => {
       "update_company_settings",
       "view_draft",
     ]);
-    // Nine tools write (step 08 adds add_policy_document, step 10 update_company_playbook, step 11 the
-    // three draft writers); every other tool is read-only, including step 09's open_order_form (the
-    // form's create_order call does the writing) and step 11's view_draft.
+    // Ten tools write (step 08 adds add_policy_document, step 10 update_company_playbook, step 11 the
+    // three draft writers, step 12 bulk_import_orders); every other tool is read-only, including step
+    // 09's open_order_form (the form's create_order call does the writing), step 11's view_draft and
+    // step 12's get_import_status.
     const writers = [
-      "add_policy_document", "add_to_draft", "clear_draft", "create_order", "invite_member",
+      "add_policy_document", "add_to_draft", "bulk_import_orders", "clear_draft", "create_order", "invite_member",
       "remove_member", "submit_draft", "update_company_playbook", "update_company_settings",
     ];
     for (const tool of result.tools) expect(tool.annotations.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));

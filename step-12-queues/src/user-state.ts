@@ -129,7 +129,10 @@ export class UserState extends DurableObject<Env> {
 // (the verified token plus D1), so the same name always finds the same draft,
 // whichever copy of the Worker answers.
 export function userStateFor(env: Pick<Env, "USER_STATE">, tenant: Pick<TenantContext, "orgId" | "userId">): DurableObjectStub<UserState> {
-  return env.USER_STATE.get(env.USER_STATE.idFromName(tenantObjectName(tenant)));
+  // The binding is declared by name in cloudflare.config.ts, so its type
+  // doesn't know the class; this says which class it is (the one above).
+  const ns = env.USER_STATE as unknown as DurableObjectNamespace<UserState>;
+  return ns.get(ns.idFromName(tenantObjectName(tenant)));
 }
 
 // The text a write tool returns when the limit is reached: what happened,

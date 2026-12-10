@@ -11,7 +11,7 @@ import { authOptions, mcpResource } from "./auth-options";
 function createAuth() {
   const secret = env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) {
-    throw new Error("BETTER_AUTH_SECRET is missing or shorter than 32 characters. Set it in .dev.vars (local) or with `wrangler secret put` (deployed).");
+    throw new Error("BETTER_AUTH_SECRET is missing or shorter than 32 characters. Set it in .dev.vars (local) or with `cf workers secrets update` (deployed).");
   }
   return betterAuth(authOptions({ baseURL: env.BETTER_AUTH_URL, secret, db: env.AUTH_DB }));
 }

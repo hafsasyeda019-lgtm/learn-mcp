@@ -5,7 +5,7 @@
 # Generate one with:  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
 
-# Locally the Worker runs at localhost:8787. The deployed address is in wrangler.jsonc "vars".
+# Locally the Worker runs at localhost:8787. The deployed address is BETTER_AUTH_URL in cloudflare.config.ts.
 BETTER_AUTH_URL=http://localhost:8787
 
 # OWNER connection strings (neondb_owner), for the migration, seed and
@@ -30,7 +30,7 @@ APP_DATABASE_URL=postgresql://stockroom_app:replace-with-app-password@replace-wi
 # Step 08: Workers AI for `npm run embed` and `npm run eval:retrieval`, which
 # run on your machine (the Worker itself uses its AI binding, no token).
 # Dashboard > Workers AI > Use REST API > Create a Workers AI API Token.
-# Account id: `npx wrangler whoami`. NOT named CLOUDFLARE_*: Wrangler would
+# Account id: `npx cf auth whoami`. NOT named CLOUDFLARE_*: the CLI would
 # pick those up and use this small token for deploys too.
 WORKERS_AI_ACCOUNT_ID=replace-with-your-account-id
 WORKERS_AI_API_TOKEN=replace-with-a-workers-ai-token

@@ -5,8 +5,9 @@
 // Run it with:  npm run hyperdrive:create
 // It builds the connection strings from PROD_DATABASE_URL's host and
 // APP_DB_PASSWORD in .dev.vars, so the password is never typed or shown.
-// Put the two ids it prints into wrangler.jsonc ("hyperdrive").
-import { spawnSync } from "node:child_process";
+// Put the two ids it prints into cloudflare.config.ts (HYPERDRIVE and
+// HYPERDRIVE_ENTERPRISE). Step 12: run through cf instead of wrangler.
+import { runCf } from "./cf.ts";
 import { ENTERPRISE_DB, SHARED_DB } from "./tenant-dbs.ts";
 
 const prod = process.env.PROD_DATABASE_URL;
@@ -22,11 +23,13 @@ for (const [name, database] of [
   ["learn-mcp-step-12", SHARED_DB],
   ["learn-mcp-step-12-enterprise", ENTERPRISE_DB],
 ] as const) {
-  const connection = `postgresql://stockroom_app:${encodeURIComponent(password)}@${host}/${database}?sslmode=require`;
   console.log(`\nCreating Hyperdrive ${name} for stockroom_app@${host}/${database} (caching off)...`);
-  const result = spawnSync("npx", ["wrangler", "hyperdrive", "create", name, "--connection-string", connection, "--caching-disabled"], {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  // The whole request as JSON, so caching can be switched off in the same call.
+  const body = {
+    name,
+    origin: { scheme: "postgres", host, port: 5432, database, user: "stockroom_app", password },
+    caching: { disabled: true },
+  };
+  const status = runCf(["hyperdrive", "create", "--body", JSON.stringify(body)]);
+  if (status !== 0) process.exit(status);
 }

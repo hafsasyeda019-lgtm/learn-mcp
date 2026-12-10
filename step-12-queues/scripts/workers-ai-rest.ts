@@ -3,7 +3,7 @@
 // instead; both give the same numbers for the same text.
 //
 // Needs two lines in .dev.vars (git-ignored):
-//   WORKERS_AI_ACCOUNT_ID   your Cloudflare account id (npx wrangler whoami)
+//   WORKERS_AI_ACCOUNT_ID   your Cloudflare account id (npx cf auth whoami)
 //   WORKERS_AI_API_TOKEN    a token with Workers AI permission (dashboard >
 //                           Workers AI > Use REST API > Create a Workers AI API Token)
 // Named so Wrangler does NOT read them: Wrangler would use a CLOUDFLARE_API_TOKEN

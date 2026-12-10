@@ -22,12 +22,12 @@
 // a user of another company. ttlMs 0 means "don't reuse it at all".
 import { SkillsExtension, skillEntry, type Skill, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 import type { CacheHint } from "@modelcontextprotocol/server";
-import SHARED_SKILL_MD from "../skills/monthly-sales-review/SKILL.md";
-import SHARED_TEMPLATE_MD from "../skills/monthly-sales-review/references/report-template.md";
+import SHARED_SKILL_MD from "../skills/monthly-sales-review/SKILL.md?raw";
+import SHARED_TEMPLATE_MD from "../skills/monthly-sales-review/references/report-template.md?raw";
 import { PLAYBOOK_SKILL, renderPlaybookSkill, type StoredPlaybook } from "./playbook";
 
 // The shared skill's files, keyed by their path inside the skill's folder.
-// Bundled into the Worker as text (the "rules" in wrangler.jsonc).
+// Bundled into the Worker as text by Vite (the "?raw" on the imports).
 export const SHARED_SKILL = {
   name: "monthly-sales-review",
   files: { "SKILL.md": SHARED_SKILL_MD, "references/report-template.md": SHARED_TEMPLATE_MD } as Record<string, string>,
