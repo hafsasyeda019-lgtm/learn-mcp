@@ -23,11 +23,14 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg17
         env:
-          POSTGRES_USER: neondb_owner
-          POSTGRES_PASSWORD: ci-only-owner-password
+          # The image makes this user a SUPERUSER. Superusers can do everything
+          # whatever REVOKE says, so the tests use a plain owner made below,
+          # like Neon's neondb_owner, and never this one.
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-admin-password
           POSTGRES_DB: neondb
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U neondb_owner" --health-interval 5s --health-timeout 5s --health-retries 10
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       # The owner (migrations, test setup) and the connector role (what the
       # Worker uses, without BYPASSRLS), as in .dev.vars.example.
@@ -49,6 +52,14 @@ jobs:
         run: bash scripts/check-architecture.sh
       - name: Typecheck
         run: npm run typecheck
+      - name: Make the database owner a plain role, as on Neon (not a superuser)
+        env:
+          PGPASSWORD: ci-only-admin-password
+        run: |
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neondb_owner LOGIN PASSWORD 'ci-only-owner-password' CREATEDB CREATEROLE BYPASSRLS;
+          ALTER DATABASE neondb OWNER TO neondb_owner;
+          SQL
       - name: Apply the Neon migrations to the throwaway database (shared and enterprise)
         run: node scripts/migrate.ts
       - name: Give the connector role its password
