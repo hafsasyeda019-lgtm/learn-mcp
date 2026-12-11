@@ -1,0 +1,57 @@
+# Step 17: typecheck, the whole test suite and the architecture check, on
+# every push that touches the step.
+#
+# The tests run in the Workers runtime (Cloudflare's Vitest plugin) against a
+# throwaway Postgres with pgvector, so CI needs no Neon, no Cloudflare login
+# and no secrets: every value below exists only for this run. The cross-tenant
+# suite (test/tenancy/) is part of `npm test`, so tenant isolation is checked
+# on every push too.
+name: step-17 CI
+
+on:
+  push:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-ci.yml"]
+  pull_request:
+    paths: ["step-17-testing-and-observability/**", ".github/workflows/step-17-ci.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: neondb_owner
+          POSTGRES_PASSWORD: ci-only-owner-password
+          POSTGRES_DB: neondb
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U neondb_owner" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # The owner (migrations, test setup) and the connector role (what the
+      # Worker uses, without BYPASSRLS), as in .dev.vars.example.
+      DATABASE_URL: postgresql://neondb_owner:ci-only-owner-password@localhost:5432/neondb
+      APP_DB_PASSWORD: ci-only-connector-password-0000
+      APP_DATABASE_URL: postgresql://stockroom_app:ci-only-connector-password-0000@localhost:5432/neondb
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md)
+        run: bash scripts/check-architecture.sh
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Apply the Neon migrations to the throwaway database (shared and enterprise)
+        run: node scripts/migrate.ts
+      - name: Give the connector role its password
+        run: node scripts/set-app-password.ts
+      - name: Tests, cross-tenant suite included (one file at a time, as locally)
+        run: npm test -- --no-file-parallelism

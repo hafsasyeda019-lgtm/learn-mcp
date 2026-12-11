@@ -1,0 +1,40 @@
+[
+  {
+    "audit": true,
+    "at": "2026-12-11T16:13:41.141Z",
+    "org": "acf4b664-4c0e-4141-b3b5-9a5ffab7f063",
+    "user": "hCJAVK8EZAj2aJxYVytmjZ36fXgFq4c4",
+    "client": "https://claude.ai/oauth/mcp-oauth-client-metadata",
+    "tool": "get_sales_summary",
+    "outcome": "ok",
+    "requestId": "d7d47a70-1bd0-499e-a3fa-cf0f33873adf",
+    "traceId": "7a3b9f9ad5211e694d42f4f3a14beb93",
+    "ms": 1118
+  },
+  {
+    "audit": true,
+    "at": "2026-12-11T15:26:25.185Z",
+    "org": "acf4b664-4c0e-4141-b3b5-9a5ffab7f063",
+    "user": "hCJAVK8EZAj2aJxYVytmjZ36fXgFq4c4",
+    "client": "https://chatgpt.com/oauth/client.json",
+    "tool": "create_order",
+    "outcome": "error",
+    "requestId": "c2dcc218-702b-4e66-a100-f11bcedaa4fd",
+    "errorType": "not_found",
+    "traceId": "6f822062e342066f6d23cc4a5e69c744",
+    "ms": 1235
+  },
+  {
+    "audit": true,
+    "at": "2026-12-11T15:38:51.885Z",
+    "org": "acf4b664-4c0e-4141-b3b5-9a5ffab7f063",
+    "user": "hCJAVK8EZAj2aJxYVytmjZ36fXgFq4c4",
+    "client": "https://chatgpt.com/oauth/client.json",
+    "tool": "remove_member",
+    "outcome": "error",
+    "requestId": "36036ab2-2859-46b4-82c2-e4f26fdbb73c",
+    "errorType": "tool_error",
+    "traceId": "eb5d52ae95140622d171b919fa0e1604",
+    "ms": 175
+  }
+]

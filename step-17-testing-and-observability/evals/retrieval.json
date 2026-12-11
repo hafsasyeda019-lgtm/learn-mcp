@@ -1,0 +1,21 @@
+{
+  "about": "Step 08 retrieval question set: six questions per company, five the policies answer and one they don't. 'expect' is the passage that must come back in the top three (document_id and line in db/policies.ts), or \"abstain\". Run with npm run eval:retrieval. Never change a question to make a score go up: add a new one instead.",
+  "companies": {
+    "company-a": "eval-company-a",
+    "company-b": "eval-company-b"
+  },
+  "questions": [
+    { "id": "a1", "company": "company-a", "question": "Can I give a new shop 12% off its first order?", "expect": { "document_id": "discounts", "line": 5 } },
+    { "id": "a2", "company": "company-a", "question": "Who has to approve a 20% discount?", "expect": { "document_id": "discounts", "line": 4 } },
+    { "id": "a3", "company": "company-a", "question": "A customer opened the box. Can they still send it back?", "expect": { "document_id": "returns", "line": 4 } },
+    { "id": "a4", "company": "company-a", "question": "How many days does a customer get to pay an invoice?", "expect": { "document_id": "credit-terms", "line": 3 } },
+    { "id": "a5", "company": "company-a", "question": "Can I put copy paper on sale?", "expect": { "document_id": "discounts", "line": 7 } },
+    { "id": "a6", "company": "company-a", "question": "What is the office wifi password?", "expect": "abstain" },
+    { "id": "b1", "company": "company-b", "question": "Can I give a new shop 12% off its first order?", "expect": { "document_id": "discounts", "line": 5 } },
+    { "id": "b2", "company": "company-b", "question": "Who has to approve a 20% discount?", "expect": { "document_id": "discounts", "line": 4 } },
+    { "id": "b3", "company": "company-b", "question": "A customer opened the box. Can they still send it back?", "expect": { "document_id": "returns", "line": 4 } },
+    { "id": "b4", "company": "company-b", "question": "What happens if a shop still hasn't paid an invoice after a month?", "expect": { "document_id": "credit-terms", "line": 6 } },
+    { "id": "b5", "company": "company-b", "question": "Who pays the courier when a customer sends something back?", "expect": { "document_id": "returns", "line": 6 } },
+    { "id": "b6", "company": "company-b", "question": "Do we give staff a free lunch on Fridays?", "expect": "abstain" }
+  ]
+}
