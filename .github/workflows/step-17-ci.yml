@@ -60,6 +60,10 @@ jobs:
           CREATE ROLE neondb_owner LOGIN PASSWORD 'ci-only-owner-password' CREATEDB CREATEROLE BYPASSRLS;
           ALTER DATABASE neondb OWNER TO neondb_owner;
           SQL
+          # pgvector needs a superuser to install here (Neon lets its owner do it).
+          # Put it in template1 so the enterprise database made later gets it too.
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+          psql -h localhost -U postgres -d template1 -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
       - name: Apply the Neon migrations to the throwaway database (shared and enterprise)
         run: node scripts/migrate.ts
       - name: Give the connector role its password
