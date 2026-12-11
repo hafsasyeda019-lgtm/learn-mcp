@@ -41,6 +41,10 @@ I read the tool names from the server's own audit log lines, not from the chat.
 - Gap I found and wrote in `OBSERVABILITY.md`: input that the schema refuses never reaches my code, so it leaves no audit line.
 - Gap fixed: a "Confirmation needed" reply was logged as a failure. It now has its own label, `confirmation_required`.
 
+## CI
+
+The first CI runs failed, and both failures were in the CI setup, not in the server. First, the Postgres container made the owner a superuser, so the "no TRUNCATE" security test failed (a superuser can always TRUNCATE). I made CI use a plain owner like Neon's. Then pgvector could not be installed by that owner, so I install it as the admin first. The next run was green: architecture check passed (6 rules), 26 test files and 392 tests passed (`ci.png`).
+
 ## Screenshots
 
 `chatgpt.png`, `claude.png` and the numbered ones next to them (`chatgpt-02.png` and so on) are the 30-prompt passes. `logs.png`, `traces.png` and `metrics.png` are from the Cloudflare dashboard.
