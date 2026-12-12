@@ -25,6 +25,8 @@ export const WIDGETS = {
   taskStatus: { uri: "ui://stockroom/task-status.html", page: "task-status", name: "Report progress" },
   // Step 19: the panels the model picked (show_dashboard).
   dashboard: { uri: "ui://stockroom/dashboard.html", page: "dashboard", name: "Dashboard" },
+  // Step 20: the company plan and this month's usage (get_my_plan).
+  plan: { uri: "ui://stockroom/plan.html", page: "plan", name: "Company plan" },
 } as const;
 
 // The tool metadata that links a tool to its widget.

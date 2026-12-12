@@ -53,6 +53,12 @@ export default defineConfig(async () => {
             BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-else-0000",
             CONFIRM_STATE_KEY: "test-only-confirm-key-not-used-anywhere-else-0000",
             BETTER_AUTH_URL: "http://localhost:8787",
+            // Step 20: throwaway Stripe values. test/billing.test.ts signs its
+            // own webhooks and stubs every call to api.stripe.com.
+            STRIPE_SECRET_KEY: "sk_test_not-a-real-key",
+            STRIPE_WEBHOOK_SECRET: "whsec_test-only-not-a-real-secret",
+            STRIPE_PRICE_PRO: "price_test_pro",
+            STRIPE_PRICE_TEAM: "price_test_team",
             // Step 08: embeddings from the test embedder (src/embeddings.ts).
             EMBEDDER: "test",
             DATABASE_URL: devVar("DATABASE_URL"),

@@ -35,6 +35,7 @@ export const TOOL_SCOPES: Record<string, (typeof SALES_SCOPES)[number]> = {
   get_import_status: SCOPE_READ,
   list_recent_events: SCOPE_READ,
   get_report_status: SCOPE_READ,
+  get_my_plan: SCOPE_READ,
   // Write
   create_order: SCOPE_WRITE,
   add_to_draft: SCOPE_WRITE,
@@ -53,6 +54,7 @@ export const TOOL_SCOPES: Record<string, (typeof SALES_SCOPES)[number]> = {
   update_company_playbook: SCOPE_ADMIN,
   bulk_import_orders: SCOPE_ADMIN,
   approve_report: SCOPE_ADMIN,
+  upgrade_plan: SCOPE_ADMIN,
 };
 
 // The SDK's requireScopes only looks at authInfo.scopes (the token's scopes).

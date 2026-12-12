@@ -61,6 +61,7 @@ import {
 } from "./reports";
 import { backgroundTenant, recheckEnvelope, type TenantEnvelope } from "./tenant";
 import { linkToStarter } from "./telemetry";
+import { planStopReason } from "./billing";
 
 // Steps that read or write Neon: retried 3 times (5, 10, then 20 seconds
 // apart) if the database is asleep or a connection drops; each try may take
@@ -117,14 +118,19 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
           if (!row || row.user_id !== envelope.userId || row.kind !== kind) throw new NonRetryableError("This run's record was not found in the company.");
           if (role === null) {
             await setStage(tx, orgId, runId, kind === "range" ? "cancelled" : "refused", STARTER_REMOVED);
-            return { ok: false as const };
+            return { ok: false as const, reason: STARTER_REMOVED };
+          }
+          const planReason = await planStopReason(this.env, envelope, kind);
+          if (planReason) {
+            await setStage(tx, orgId, runId, kind === "range" ? "cancelled" : "refused", planReason);
+            return { ok: false as const, reason: planReason };
           }
           const totalOrders = await countOrders(tx, orgId, period);
           await noteStart(tx, orgId, runId, totalOrders, needsConfirmation ? "awaiting_confirmation" : "reading");
           return { ok: true as const, totalOrders };
         }),
       );
-      if (!started.ok) return { outcome: kind === "range" ? "cancelled" : "refused", reason: STARTER_REMOVED };
+      if (!started.ok) return { outcome: kind === "range" ? "cancelled" : "refused", reason: started.reason };
 
       // 2. Step 14: a range over a year waits for the starter's yes. The task
       //    shows input_required; tasks/update (or confirm_sales_report) sends
@@ -171,11 +177,18 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
         // on every replay.
         const result = await step.do(`read-page-${page}`, DB_STEP, () =>
           this.withRun(envelope, async (tx) => {
+            // Step 20: a plan cancelled mid-run stops the report at its next page.
+            const planReason = await planStopReason(this.env, envelope, kind);
+            if (planReason) {
+              await setStage(tx, orgId, runId, kind === "range" ? "cancelled" : "refused", planReason);
+              return { stopped: planReason };
+            }
             const { lines, lastOrderId, orderCount } = await readPage(tx, orgId, period, after);
             await notePageRead(tx, orgId, runId, page, ordersRead + orderCount);
             return { totals: foldPage(lines), lastOrderId, orderCount };
           }),
         );
+        if ("stopped" in result) return { outcome: kind === "range" ? "cancelled" : "refused", reason: result.stopped };
         if (result.lastOrderId === null) break; // past the last page
         pages.push(result.totals);
         after = result.lastOrderId;
@@ -227,7 +240,8 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
     return step.do("publish", DB_STEP, async (): Promise<ReportOutcome> => {
       const approver = await recheckEnvelope(this.env.AUTH_DB, { ...envelope, userId: approval.approverId });
       return this.withRun(envelope, async (tx, starterRole) => {
-        const reason = starterRole === null ? STARTER_REMOVED : approver.role !== APPROVER_ROLE ? APPROVER_NOT_ADMIN : null;
+        // Step 20: nothing is published on a plan the company no longer has.
+        const reason = starterRole === null ? STARTER_REMOVED : approver.role !== APPROVER_ROLE ? APPROVER_NOT_ADMIN : await planStopReason(this.env, envelope, kind);
         const stage = await finishReport(
           tx,
           orgId,

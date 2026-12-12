@@ -28,6 +28,7 @@ import { z } from "zod";
 import { forTenant, type TenantDatabases, type Tx } from "./db";
 import { createOrder, OrderInputError } from "./sales-queries";
 import { queueEvents, recordThresholdIfReached, type EventMessage } from "./events";
+import { planStopReason } from "./billing";
 import { backgroundTenant, recheckEnvelope, type TenantContext, type TenantEnvelope } from "./tenant";
 
 import { isImportDlq } from "./queue-names";
@@ -161,7 +162,7 @@ export async function refuseImport(tx: Tx, orgId: string, importId: string, reas
 export type MessageOutcome = "written" | "refused" | "ignored" | "retry";
 
 // Step 15: EVENTS, to announce a monthly target an import reached.
-type ImportEnv = TenantDatabases & { AUTH_DB: D1Database; EVENTS?: Queue<EventMessage> };
+type ImportEnv = TenantDatabases & Pick<Env, "USAGE_METER"> & { AUTH_DB: D1Database; EVENTS?: Queue<EventMessage> };
 
 const REMOVED = "Stopped: the person who started this import is no longer a member of the company, so the remaining rows were not imported.";
 const DEMOTED = "Stopped: the person who started this import is no longer a company admin, so the remaining rows were not imported.";
@@ -176,7 +177,9 @@ export async function processImportMessage(env: ImportEnv, message: ImportMessag
   // The company is gone: there is nothing it is safe to write anywhere.
   if (!check.company) return "ignored";
   const tenant = backgroundTenant(envelope, { ...check, company: check.company }, "queue:order-imports");
-  const refusal = check.role === null ? REMOVED : check.role !== IMPORT_ROLE ? DEMOTED : null;
+  // Step 20: the plan is re-checked too. It may have been cancelled while
+  // this message waited in the queue.
+  const refusal = check.role === null ? REMOVED : check.role !== IMPORT_ROLE ? DEMOTED : await planStopReason(env, tenant, "import");
 
   // Step 15: the months this message added orders to, checked against the
   // monthly target at the end of the same transaction (the outbox). Imports

@@ -233,6 +233,25 @@ export async function seedCompany(orgId: string, enterprise = false): Promise<vo
   } finally {
     await client.end();
   }
+  // Step 20: most tests are about what a tool does, not what a plan allows,
+  // so a seeded company is on Team. test/billing.test.ts sets its own plans.
+  await setPlan(orgId, "team");
+}
+
+// Step 20: puts a company on a plan directly, as the owner role. The real
+// server only does this from a signed Stripe webhook. Plans always live in
+// the shared database, whatever the company's tier.
+export async function setPlan(orgId: string, plan: "free" | "pro" | "team"): Promise<void> {
+  const { Client } = await import("pg");
+  const client = new Client({ connectionString: env.DATABASE_URL });
+  client.on("error", () => {});
+  await client.connect();
+  try {
+    await client.query(`INSERT INTO company_plan (org_id, plan) VALUES ($1, $2) ON CONFLICT (org_id) DO UPDATE SET plan = EXCLUDED.plan`, [orgId, plan]);
+  } finally {
+    await client.end();
+  }
+  await env.CACHE.delete(`org:${orgId}:plan`);
 }
 
 // Runs raw SQL on the dev (main) branch, in one transaction, as either role:

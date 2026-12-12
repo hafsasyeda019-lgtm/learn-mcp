@@ -63,6 +63,7 @@ export type ErrorType =
   | "forbidden"
   | "not_found"
   | "rate_limited"
+  | "plan_limit"
   | "conflict"
   | "unavailable"
   | "tool_error"
@@ -81,6 +82,7 @@ export function errorTypeOfResult(result: unknown): ErrorType | undefined {
   if (/^confirmation needed/.test(text)) return "confirmation_required";
   if (/didn't confirm|doesn't match this call|what was typed doesn't match/.test(text)) return "not_confirmed";
   if (/^403|forbidden|only company admins|insufficient scope/.test(text)) return "forbidden";
+  if (/^plan limit/.test(text)) return "plan_limit";
   if (/^429|rate limit|too many/.test(text)) return "rate_limited";
   if (/could not be .* just now|could not be reached|unavailable/.test(text)) return "unavailable";
   if (/^no .*(was |were )?found|not found|^nobody with/.test(text)) return "not_found";

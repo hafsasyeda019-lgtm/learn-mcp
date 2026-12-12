@@ -98,7 +98,7 @@ export function confirmationRequest(row: Pick<ReportRow, "from_month" | "to_mont
       mode: "form",
       message:
         `This sales report covers ${months} months (${row.from_month} to ${row.to_month})` +
-        `${row.total_orders !== null ? `, ${row.total_orders} orders` : ""}. That is more than a year, so it takes longer. Run it?`,
+        `${row.total_orders !== null ? `, ${row.total_orders} orders` : ""}. That is more than a year, so it takes longer. It counts as one of your company's sales reports for this month. Run it?`,
       requestedSchema: {
         type: "object",
         properties: {

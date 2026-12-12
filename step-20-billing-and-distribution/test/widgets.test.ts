@@ -1,5 +1,5 @@
 // Step 09: the MCP Apps widgets.
-//   - the five ui:// resources (step 14 adds the report progress screen, step 19 the dashboard) are listed and served as MCP Apps pages,
+//   - the six ui:// resources (step 14 adds the report progress screen, step 19 the dashboard, step 20 the plan) are listed and served as MCP Apps pages,
 //     self-contained (no outside scripts, so the sandbox can show them)
 //   - each widget tool names an existing widget in _meta.ui.resourceUri
 //   - every widget tool still returns a text answer (apps without widgets)
@@ -15,6 +15,7 @@ const WIDGET_TOOLS: Record<string, string> = {
   get_sales_summary: "ui://stockroom/sales-chart.html",
   open_order_form: "ui://stockroom/order-form.html",
   show_dashboard: "ui://stockroom/dashboard.html", // step 19
+  get_my_plan: "ui://stockroom/plan.html", // step 20
 };
 // Step 14: the report progress screen belongs to generate_sales_report, which writes.
 const REPORT_SCREEN = "ui://stockroom/task-status.html";
@@ -44,7 +45,7 @@ beforeAll(async () => {
 });
 
 describe("the widgets are served as MCP Apps resources", () => {
-  it("lists the five ui:// pages with the MCP Apps mime type", async () => {
+  it("lists the six ui:// pages with the MCP Apps mime type", async () => {
     const { result } = await rpcAs(a.token, "resources/list");
     const widgets = result.resources.filter((r: { uri: string }) => r.uri.startsWith("ui://"));
     expect(widgets.map((r: { uri: string }) => r.uri).sort()).toEqual([...Object.values(WIDGET_TOOLS), REPORT_SCREEN].sort());

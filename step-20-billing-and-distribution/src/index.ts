@@ -156,7 +156,7 @@
 // text plus structuredContent, and errors that say what to do next.
 import { env } from "cloudflare:workers";
 import { createMcpHandler } from "agents/mcp/server";
-import { McpServer, type AuthInfo, type RegisteredTool, type CallToolResult, type McpRequestContext } from "@modelcontextprotocol/server";
+import { inputRequired, McpServer, type AuthInfo, type RegisteredTool, type CallToolResult, type McpRequestContext } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { registerWidgets, WIDGETS, widgetMeta } from "./widgets";
@@ -166,10 +166,26 @@ import { getPlaybook, MAX_TERMS, playbookSchema, updatePlaybook, type StoredPlay
 import { z } from "zod";
 import { getAuth, MCP_RESOURCE } from "./auth";
 import { SALES_SCOPES, SCOPE_READ, scopesFor, scopesFromClaim } from "./scopes";
-import { confirmationField, confirmCodec, confirmFirst } from "./confirm";
+import { confirmationField, confirmCodec, confirmFirst, hashArgs, type ConfirmPayload as SealedCall } from "./confirm";
 import { DATA_NOTE, quote } from "./untrusted";
 import { auditEntry, outcomeOf, writeAudit } from "./audit";
 import { errorType, errorTypeOfResult, withSpan } from "./telemetry";
+import {
+  BillingNotConfigured,
+  clientSupportsUrlElicitation,
+  createCheckoutSession,
+  handleBillingStart,
+  handleStripeWebhook,
+  planGuard,
+  planView,
+  costText,
+  isUpgrade,
+  planForCompany,
+  refundOne,
+  showsBilling,
+  spendOne,
+} from "./billing";
+import { PLAN_NAMES, PLAN_LIMITS } from "./plans";
 import { envelopeFor, resolveTenant, userKey, type TenantContext } from "./tenant";
 import {
   CSV_COLUMNS,
@@ -477,6 +493,18 @@ function auditTools(server: McpServer, tenant: TenantContext): void {
       const attrs = { "mcp.tool": name, "stockroom.org": tenant.orgId, "stockroom.user": tenant.userId, "stockroom.request_id": tenant.requestId };
       return withSpan(`mcp.tool ${name}`, attrs, async (span) => {
         try {
+          // Step 20: the plan guard runs BEFORE the tool and its own role
+          // checks. It reads the company's plan and asks the company's meter
+          // whether this call fits; a refused call never runs and never
+          // changes data.
+          const limited = await planGuard(env, tenant, name, env.CONFIRM_STATE_KEY);
+          if (limited) {
+            span.setAttribute("mcp.outcome", "error");
+            span.setAttribute("error.type", "plan_limit");
+            span.setStatus({ code: "error" });
+            writeAudit(auditEntry(tenant, name, "error", startedAt, "plan_limit"));
+            return limited;
+          }
           const result = await cb(...a);
           const outcome = outcomeOf(result);
           const failure = errorTypeOfResult(result);
@@ -1486,6 +1514,139 @@ function buildServer(ctx: McpRequestContext): McpServer {
     },
   );
 
+  // ---- Step 20: the company's plan and its upgrade.
+
+  const planViewSchema = z.object({
+    plan: z.enum(PLAN_NAMES).describe("The company's plan: free, pro or team."),
+    plan_name: z.string().describe("The plan's display name, e.g. 'Pro'."),
+    price: z.string().describe("What the plan costs, in plain words."),
+    period: z.string().describe("The usage month these counters cover, as YYYY-MM (UTC)."),
+    usage: z.object({
+      period: z.string(),
+      calls: z.number().int().describe("Tool calls counted this month."),
+      reports: z.number().int().describe("Sales report starts counted this month."),
+      imports: z.number().int().describe("Bulk import runs counted this month."),
+    }),
+    limits: z.object({
+      calls: z.number().int(),
+      reports: z.number().int(),
+      imports: z.number().int(),
+      year_end_reports: z.boolean().describe("Whether a year-end report (start_sales_report) is included."),
+    }),
+    remaining: z.object({ calls: z.number().int(), reports: z.number().int(), imports: z.number().int() }),
+    is_admin: z.boolean().describe("Whether this caller can start an upgrade."),
+    upgrade_plan: z.enum(PLAN_NAMES).nullable().describe("The next plan up, or null on Team."),
+    upgrade_url: z.string().nullable().describe("A signed checkout link for an admin, or null."),
+  });
+
+  // Neither billing tool exists on a listing that may not show plans.
+  if (showsBilling(env)) registerScopedAppTool(
+    server,
+    "get_my_plan",
+    {
+      title: "Show the company plan",
+      description:
+        "Show the company's current plan, what it includes and how much this month's usage remains, as a PLAN screen with an upgrade button for admins. " +
+        "Use it when the user asks what plan the company is on, what a plan includes, how much they have left, or how to upgrade. " +
+        "This tool never changes the plan and is not counted against the plan's limits.",
+      inputSchema: z.object({}),
+      outputSchema: planViewSchema,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      _meta: widgetMeta(WIDGETS.plan.uri),
+    },
+    async () => {
+      try {
+        const view = await planView(env, tenant, env.CONFIRM_STATE_KEY);
+        const left =
+          `This month's usage: ${view.usage.calls} of ${view.limits.calls} tool calls, ${view.usage.reports} of ${view.limits.reports} report starts, ${view.usage.imports} of ${view.limits.imports} imports.` +
+          (view.limits.year_end_reports ? "" : " Bulk imports and year-end reports are not included on this plan.");
+        const upgrade = view.upgrade_url
+          ? ` An admin can move to ${view.upgrade_plan} here: ${view.upgrade_url}`
+          : view.is_admin && view.upgrade_plan
+            ? ` The next plan is ${view.upgrade_plan}.`
+            : view.upgrade_plan ? " Ask a company admin to change the plan." : "";
+        return {
+          content: [{ type: "text", text: `The company is on the ${view.plan_name} plan (${view.price}). ${left}${upgrade}` }],
+          structuredContent: view,
+        };
+      } catch {
+        return toolError("The plan and usage could not be read just now. Nothing was changed. Try again in a moment.");
+      }
+    },
+  );
+
+  if (showsBilling(env)) server.registerTool(
+    "upgrade_plan",
+    {
+      scopeChallenge: scopesFor("upgrade_plan"),
+      title: "Upgrade the company plan (admins only)",
+      description:
+        "Start a Stripe Checkout to move the company to the Pro or Team plan. Only company admins may do this. " +
+        "It returns a secure checkout link for the admin to open; it does not charge anything by itself. " +
+        "Use get_my_plan first to show what the company has now. Never call it for a member or to downgrade.",
+      inputSchema: z.object({
+        plan: z.enum(["pro", "team"]).describe("The plan to move to. Only an upgrade from the current plan is allowed."),
+      }),
+      // No outputSchema: a client with URL elicitation gets an input_required
+      // result with the link; other clients get the link as text.
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    async ({ plan }, c) => {
+      if (tenant.role !== "admin") return adminOnly("upgrade the company plan");
+      try {
+        const current = await planForCompany(env, tenant.orgId);
+        // The client's second call, after the person opened (or declined) the
+        // link. Their answer proves nothing about payment: only the plan in
+        // Neon, which only Stripe's webhook changes, says whether it worked.
+        const answer = c.mcpReq.inputResponses?.checkout as { action?: string } | undefined;
+        if (answer) {
+          const state = c.mcpReq.requestState<SealedCall>();
+          if (!state || typeof state === "string" || state.tool !== "upgrade_plan" || state.args !== (await hashArgs({ plan }))) {
+            return toolError("That answer doesn't match this upgrade, so nothing was changed. Call upgrade_plan again to start over.");
+          }
+          const text = !isUpgrade(current, plan)
+            ? `Stripe confirmed the payment: the company is now on the ${current} plan.`
+            : answer.action === "accept"
+              ? "The checkout page was opened, but Stripe has not confirmed a payment yet, so the plan has not changed. Check get_my_plan again after paying."
+              : "The checkout was not opened. Nothing was charged and the plan has not changed.";
+          return { content: [{ type: "text", text }] };
+        }
+        if (!isUpgrade(current, plan)) {
+          return toolError(
+            current === "team"
+              ? "The company is already on the Team plan, the highest plan. Nothing was changed."
+              : `The company is already on the ${current} plan. upgrade_plan only moves a company up a plan; choose a higher one.`,
+          );
+        }
+        const url = await createCheckoutSession(env, tenant.orgId, plan);
+        if (clientSupportsUrlElicitation(c.mcpReq.envelope)) {
+          return inputRequired({
+            inputRequests: {
+              checkout: inputRequired.elicitUrl({
+                message: `Open Stripe Checkout to move your company to the ${plan} plan. The link is valid for this checkout only.`,
+                url,
+              }),
+            },
+            // Step 16's sealed state: this answer counts only for this tool,
+            // these arguments, this person and this company.
+            requestState: await confirmations.mint({ tool: "upgrade_plan", args: await hashArgs({ plan }) }, c),
+          });
+        }
+        return {
+          content: [{
+            type: "text",
+            text: `Open this secure Stripe Checkout link to move the company to the ${plan} plan: ${url}\nThe plan changes only after Stripe confirms the payment.`,
+          }],
+        };
+      } catch (err) {
+        if (err instanceof BillingNotConfigured) {
+          return toolError("Stripe billing is not configured on this server yet, so no checkout link was made. Nothing was charged.");
+        }
+        return toolError("Stripe could not be reached just now, so no checkout link was made. Nothing was charged; try again in a moment.");
+      }
+    },
+  );
+
   // Step 10: the skills, for THIS caller: the shared monthly-sales-review,
   // plus their own company's playbook (read with forTenant, so row-level
   // security applies). Attached before the handler connects the server.
@@ -1534,12 +1695,16 @@ function buildServer(ctx: McpRequestContext): McpServer {
       if (!confirmed.ok) return confirmed.result;
       const limited = await overWriteLimit();
       if (limited) return limited;
+      // Step 20: count the import only now that it is confirmed and starting.
+      const overPlan = await spendOne(env, tenant, "bulk_import_orders", env.CONFIRM_STATE_KEY);
+      if (overPlan) return overPlan;
 
       const importId = crypto.randomUUID();
       // Record the import FIRST, so the consumer always finds it.
       try {
         await run((tx) => recordImport(tx, tenant, importId, prepared.rows.length, file_name));
       } catch {
+        await refundOne(env, tenant, "bulk_import_orders");
         return toolError(DATABASE_ERROR);
       }
       // Every message carries the tenant envelope from the verified token.
@@ -1554,6 +1719,7 @@ function buildServer(ctx: McpRequestContext): McpServer {
         await withSpan("queue.send", { "messaging.destination": "order-imports", "messaging.batch.message_count": messages.length }, () => env.ORDER_IMPORTS.sendBatch(messages));
       } catch {
         await run((tx) => refuseImport(tx, orgId, importId, "Stopped: the rows could not be queued, so nothing was imported. Start the import again.")).catch(() => {});
+        await refundOne(env, tenant, "bulk_import_orders");
         return toolError("The import could not be queued just now, so nothing was imported. Try the same call again in a moment.");
       }
       return {
@@ -1714,17 +1880,39 @@ function buildServer(ctx: McpRequestContext): McpServer {
         "If the user only wants to SEE a report (any months, nothing published), use generate_sales_report instead. Each call starts a new run.",
       inputSchema: z.object({
         year: z.number().int().min(2000).max(2100).default(thisYear).describe(`The calendar year to report on, e.g. ${thisYear}. Defaults to this year.`),
+        confirmation: confirmationField,
       }),
       outputSchema: z.object({ run_id: z.string(), year: z.number().int(), stage: z.literal("queued") }),
       // It adds a report run (not read-only), changes no existing data (not
       // destructive), and calling it twice starts two runs (not idempotent).
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ year }) => {
+    async ({ year, confirmation }, c) => {
+      // Step 20: a year-long report is the costliest job here, so say what it
+      // uses of the month's limit and ask before starting it.
+      let cost: string;
+      try {
+        cost = await costText(env, tenant);
+      } catch {
+        return toolError("The plan and usage could not be read just now, so nothing was started. Try the same call again in a moment.");
+      }
+      const confirmed = await confirmFirst(confirmations, c, {
+        tool: "start_sales_report",
+        args: { year, confirmation },
+        summary: `A year-end sales report for ${year} will be built from all of that year's orders. ${cost}`,
+        closing: "Nothing is published until an admin approves it.",
+        typeToConfirm: "REPORT",
+      });
+      if (!confirmed.ok) return confirmed.result;
       const limited = await overWriteLimit();
       if (limited) return limited;
+      const overPlan = await spendOne(env, tenant, "start_sales_report", env.CONFIRM_STATE_KEY);
+      if (overPlan) return overPlan;
       const started = await startRun("year_end", yearPeriod(year));
-      if (!started.ok) return started.error;
+      if (!started.ok) {
+        await refundOne(env, tenant, "start_sales_report");
+        return started.error;
+      }
       return {
         content: [
           {
@@ -1767,8 +1955,13 @@ function buildServer(ctx: McpRequestContext): McpServer {
       if (months > MAX_RANGE_MONTHS) return toolError(`That is ${months} months; a report can cover at most ${MAX_RANGE_MONTHS}. Split it into shorter reports.`);
       const limited = await overWriteLimit();
       if (limited) return limited;
+      const overPlan = await spendOne(env, tenant, "generate_sales_report", env.CONFIRM_STATE_KEY);
+      if (overPlan) return overPlan;
       const started = await startRun("range", period);
-      if (!started.ok) return started.error;
+      if (!started.ok) {
+        await refundOne(env, tenant, "generate_sales_report");
+        return started.error;
+      }
       const asks = months > CONFIRM_ABOVE_MONTHS;
 
       // A client that declared the Tasks extension on THIS request gets a task
@@ -1982,6 +2175,8 @@ export { UserState } from "./user-state";
 export { SalesReportWorkflow } from "./report-workflow";
 // Step 15: the company's event subscriptions (cloudflare.config.ts names it).
 export { CompanyEvents } from "./company-events";
+// Step 20: the company's monthly usage meter (cloudflare.config.ts names it).
+export { UsageMeter } from "./usage-meter";
 
 // Created once at module level: it calls `buildServer` for every request.
 const mcpHandler = createMcpHandler(buildServer, { route: "/mcp" });
@@ -2068,9 +2263,49 @@ function withHeaders(response: Response, headers: Record<string, string>): Respo
   return copy;
 }
 
+function billingPage(title: string, message: string): Response {
+  return new Response(
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+      `<title>${title} - Stockroom</title>` +
+      `<body style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">` +
+      `<h1>${title}</h1><p>${message}</p>` +
+      `<p>You can close this tab and return to the chat.</p></body>`,
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+      },
+    },
+  );
+}
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
+
+    // Step 20: Stripe's webhook and the browser's checkout route. Neither has
+    // an MCP token: the webhook proves itself with Stripe's signature, and the
+    // checkout link carries a short-lived HMAC and is re-checked against D1.
+    if (url.pathname.startsWith("/billing/")) {
+      if (url.pathname === "/billing/webhook") {
+        if (request.method !== "POST") return new Response("Method not allowed.", { status: 405 });
+        return handleStripeWebhook(env, request);
+      }
+      if (url.pathname === "/billing/start" && showsBilling(env)) {
+        if (request.method !== "GET") return new Response("Method not allowed.", { status: 405 });
+        return handleBillingStart(env, request, env.CONFIRM_STATE_KEY);
+      }
+      if (url.pathname === "/billing/success") {
+        return billingPage("Payment received", "Stripe has confirmed your payment. Your new plan is applied when its webhook arrives, usually within a few seconds.");
+      }
+      if (url.pathname === "/billing/cancelled") {
+        return billingPage("Checkout cancelled", "Nothing was charged. You can start the upgrade again from the chat whenever you are ready.");
+      }
+      return new Response("Not found.", { status: 404 });
+    }
 
     if (url.pathname === "/mcp") {
       // Browsers send a CORS preflight (OPTIONS) without a token; let the MCP

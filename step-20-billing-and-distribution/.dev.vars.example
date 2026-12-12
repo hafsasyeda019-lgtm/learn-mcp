@@ -37,6 +37,18 @@ APP_DB_PASSWORD=replace-with-at-least-24-random-characters
 # (same branch, database stockroom_enterprise), so there is nothing else to add.
 APP_DATABASE_URL=postgresql://stockroom_app:replace-with-app-password@replace-with-dev-host/neondb?sslmode=require
 
+# Step 20: Stripe in TEST MODE. These are secrets in cloudflare.config.ts;
+# deployed, set each one with `cf workers secrets update <NAME>`. Keep live
+# keys off the machine you build on.
+#   STRIPE_SECRET_KEY       Dashboard > Developers > API keys > Secret key (sk_test_...)
+#   STRIPE_WEBHOOK_SECRET   the whsec_... shown when you add the webhook endpoint
+#   STRIPE_PRICE_PRO        the Pro recurring price ID (price_...)
+#   STRIPE_PRICE_TEAM       the Team recurring price ID (price_...)
+STRIPE_SECRET_KEY=sk_test_replace-with-your-test-secret
+STRIPE_WEBHOOK_SECRET=whsec_replace-with-your-webhook-secret
+STRIPE_PRICE_PRO=price_replace-with-pro-price-id
+STRIPE_PRICE_TEAM=price_replace-with-team-price-id
+
 # Step 08: Workers AI for `npm run embed` and `npm run eval:retrieval`, which
 # run on your machine (the Worker itself uses its AI binding, no token).
 # Dashboard > Workers AI > Use REST API > Create a Workers AI API Token.

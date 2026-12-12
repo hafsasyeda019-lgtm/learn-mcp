@@ -93,6 +93,19 @@ export default defineConfig(({ mode }) => {
 				// `cf workers secrets update CONFIRM_STATE_KEY`. Rotating it only
 				// cancels confirmations still waiting (they last five minutes).
 				CONFIRM_STATE_KEY: bindings.secret(),
+				// Step 20: Stripe. All four are secrets (the price IDs are not
+				// sensitive, but keeping every Stripe value in one place avoids a
+				// deploy with a missing, empty price). Never put them in this file.
+				// Set them locally in .dev.vars and deployed with
+				// `cf workers secrets update`.
+				// "on" shows plans and upgrade links. Set it to "off" for a Worker
+				// listed in ChatGPT's plugin directory, whose guidelines (5.1) allow
+				// neither; the limits still apply (DISTRIBUTION.md).
+				SHOW_BILLING: bindings.text("on"),
+				STRIPE_SECRET_KEY: bindings.secret(),
+				STRIPE_WEBHOOK_SECRET: bindings.secret(),
+				STRIPE_PRICE_PRO: bindings.secret(),
+				STRIPE_PRICE_TEAM: bindings.secret(),
 				BETTER_AUTH_URL: bindings.text(e.url),
 				// D1 holds sign-in data only: users, sessions, companies, members and
 				// the OAuth clients and tokens. Business data lives in Neon.
@@ -128,6 +141,13 @@ export default defineConfig(({ mode }) => {
 					worker: e.worker,
 					exportName: "UserState",
 				}),
+				// Step 20: UsageMeter, ONE Durable Object per company
+				// (src/usage-meter.ts), named org:<orgId>. It holds the month's exact
+				// calls, reports and imports, so a plan limit holds under concurrency.
+				USAGE_METER: bindings.durableObject({
+					worker: e.worker,
+					exportName: "UsageMeter",
+				}),
 				// Step 08: Workers AI, for embeddings (@cf/baai/bge-m3). Tests switch to
 				// the test embedder instead (vitest.config.ts).
 				AI: bindings.ai({}),
@@ -158,6 +178,10 @@ export default defineConfig(({ mode }) => {
 				// Step 11: the Durable Object class, with SQLite-backed storage (the
 				// kind the free plan offers). Replaces wrangler's `migrations` list.
 				UserState: exports.durableObject({
+					storage: "sqlite",
+				}),
+				// Step 20: the company's monthly usage counters, SQLite-backed.
+				UsageMeter: exports.durableObject({
 					storage: "sqlite",
 				}),
 				// Step 15: the company's event subscriptions, SQLite-backed like UserState.

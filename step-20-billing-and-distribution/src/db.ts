@@ -95,6 +95,98 @@ export async function forTenant<T>(dbs: TenantDatabases, tenant: TenantContext, 
   }));
 }
 
+// Step 20: billing lives in the shared database, because a subscription
+// belongs to the company's account rather than to its sales data. The plan
+// checks still set the company, so company_plan has the same row-level
+// security as every other table.
+export async function forBilling<T>(dbs: Pick<TenantDatabases, "HYPERDRIVE">, orgId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  if (!orgId) throw new Error("forBilling needs a company.");
+  return withSpan("db.billing", { "db.system": "postgresql", "stockroom.org": orgId }, () =>
+    withClient(dbs.HYPERDRIVE.connectionString, async (client) => {
+      await client.query("BEGIN");
+      try {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
+        const result = await fn(txOf(client));
+        await client.query("COMMIT");
+        return result;
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw err;
+      }
+    }),
+  );
+}
+
+export interface StripeSessionMapping {
+  orgId: string;
+  plan: "pro" | "team";
+}
+
+// The webhook starts with a Stripe session ID, not a company. This one
+// transaction may read exactly that session's row (the stripe_session_lookup
+// policy), then sets the company for every later statement in the same
+// transaction. Returns null when the session is unknown, which the route
+// answers with 200 so Stripe does not retry it forever.
+export async function withStripeSession<T>(
+  dbs: Pick<TenantDatabases, "HYPERDRIVE">,
+  sessionId: string,
+  fn: (tx: Tx, mapping: StripeSessionMapping) => Promise<T>,
+): Promise<T | null> {
+  return withClient(dbs.HYPERDRIVE.connectionString, async (client) => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT set_config('app.stripe_session_id', $1, true)", [sessionId]);
+      const rows = await client.query<StripeSessionMapping>(
+        "SELECT org_id AS \"orgId\", plan FROM stripe_checkout_session WHERE session_id = $1",
+        [sessionId],
+      );
+      const mapping = rows.rows[0];
+      if (!mapping) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [mapping.orgId]);
+      const result = await fn(txOf(client), mapping);
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    }
+  });
+}
+
+// The same narrow lookup for subscription events, which name a customer
+// instead of a checkout session.
+export async function withStripeCustomer<T>(
+  dbs: Pick<TenantDatabases, "HYPERDRIVE">,
+  customerId: string,
+  fn: (tx: Tx, orgId: string) => Promise<T>,
+): Promise<T | null> {
+  return withClient(dbs.HYPERDRIVE.connectionString, async (client) => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT set_config('app.stripe_customer_id', $1, true)", [customerId]);
+      const rows = await client.query<{ orgId: string }>(
+        "SELECT org_id AS \"orgId\" FROM stripe_customer_company WHERE customer_id = $1",
+        [customerId],
+      );
+      const orgId = rows.rows[0]?.orgId;
+      if (!orgId) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
+      const result = await fn(txOf(client), orgId);
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    }
+  });
+}
+
 // TESTS ONLY: runs queries with NO company set, for the query check in
 // test/query-check.test.ts, which connects as the owner role (it bypasses
 // row-level security) to prove every query filters by org_id on its own.

@@ -97,6 +97,9 @@ export interface ConfirmSpec {
   summary: string;
   // What the person must type to confirm (an email, an id, or a word).
   typeToConfirm: string;
+  // Step 20: the closing line. The default suits a destructive change; a
+  // call that only costs something says what it costs instead.
+  closing?: string;
 }
 
 // The form: one text field. Never ask for a password, token or card here.
@@ -117,7 +120,7 @@ const REFUSED_STATE =
 export async function confirmFirst(codec: RequestStateCodec<ConfirmPayload>, ctx: ServerContext, spec: ConfirmSpec): Promise<ConfirmOutcome> {
   const args = await hashArgs(spec.args);
   const message =
-    `${spec.summary}\n\nThis can't be undone. To confirm, type exactly: ${spec.typeToConfirm}`;
+    `${spec.summary}\n\n${spec.closing ?? "This can't be undone."} To confirm, type exactly: ${spec.typeToConfirm}`;
 
   // ---- 1. Elicitation (form mode).
   if (clientSupportsElicitation(ctx.mcpReq.envelope)) {

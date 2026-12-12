@@ -17,6 +17,8 @@ const DESTRUCTIVE = [
   "update_company_playbook",
   "add_policy_document",
   "bulk_import_orders",
+  // Step 20: not destructive, but it uses part of the month's report limit.
+  "start_sales_report",
 ];
 
 async function emailOf(userId: string): Promise<string> {

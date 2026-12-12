@@ -35,6 +35,7 @@ describe("tool list", () => {
       "get_company_playbook",
       "get_company_settings",
       "get_import_status",
+      "get_my_plan",
       "get_order",
       "get_report_status",
       "get_sales_summary",
@@ -51,9 +52,10 @@ describe("tool list", () => {
       "submit_draft",
       "update_company_playbook",
       "update_company_settings",
+      "upgrade_plan",
       "view_draft",
     ]);
-    // Fifteen tools write (step 08 adds add_policy_document, step 10 update_company_playbook, step 11 the
+    // Sixteen tools write (step 20 adds upgrade_plan, step 08 add_policy_document, step 10 update_company_playbook, step 11 the
     // three draft writers, step 12 bulk_import_orders, step 13 start_sales_report and approve_report, step 14
     // generate_sales_report, confirm_sales_report and cancel_sales_report);
     // every other tool is read-only, including step 09's open_order_form (the form's create_order call
@@ -63,6 +65,7 @@ describe("tool list", () => {
       "add_policy_document", "add_to_draft", "approve_report", "bulk_import_orders", "cancel_sales_report", "clear_draft", "confirm_sales_report",
       "create_order", "generate_sales_report", "invite_member",
       "remove_member", "start_sales_report", "submit_draft", "update_company_playbook", "update_company_settings",
+      "upgrade_plan",
     ];
     for (const tool of result.tools) expect(tool.annotations.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
     const create = result.tools.find((t: any) => t.name === "create_order");

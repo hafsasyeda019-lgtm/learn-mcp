@@ -17,7 +17,7 @@ import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // The page names. Each has widgets/<name>.html and widgets/src/<name>.tsx.
-const WIDGETS = ["orders-table", "sales-chart", "order-form", "task-status", "dashboard"] as const;
+const WIDGETS = ["orders-table", "sales-chart", "order-form", "task-status", "dashboard", "plan"] as const;
 
 const root = path.join(import.meta.dirname, "..");
 const widgetsDir = path.join(root, "widgets");
