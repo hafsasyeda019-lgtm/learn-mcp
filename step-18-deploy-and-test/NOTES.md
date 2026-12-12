@@ -6,7 +6,7 @@ Staging: https://learn-mcp-step-18-staging.busterblocking.workers.dev/mcp
 
 Deployed on my second Cloudflare account. No custom domain (I don't own one), so both use workers.dev addresses.
 
-Project defence video: (link to add)
+Project defence video: https://www.loom.com/share/1f439feb2ab54cf6a8d844bea4cd5c29
 
 ## What I built
 
