@@ -15,7 +15,7 @@ Nothing is shared between them: each has its own D1, KV, Hyperdrive pair, queues
 - [ ] **Changelog.** Add a dated entry at the top of `CHANGELOG.md`: what changed, which tools, any migration.
 - [ ] **Migrations only add.** A new column or table, never a drop or rename in the same release, so the old version still runs on the new schema (and a rollback stays safe).
 - [ ] **CI is green** on the push (`step-18 CI/CD` in the Actions tab): tests, typecheck, architecture check.
-- [ ] **Staging passed**: the workflow deployed staging, the cross-tenant suite passed against `step-18-staging`, and the evals passed the gate (90 percent). Refresh the `EVAL_MCP_TOKEN` secret first, it expires.
+- [ ] **Staging passed**: the workflow deployed staging, the cross-tenant suite passed against `step-18-staging`, and the evals passed the gate (90 percent). The evals run only with the repository variable `EVALS_ENABLED` set to `true`, which needs Claude API credit and a fresh `EVAL_MCP_TOKEN` secret (it expires). Without them, do the manual pass in `TEST-PLAN.md` before approving production.
 - [ ] **Manual pass on staging** for anything that changed a widget (TEST-PLAN.md, just those rows).
 
 ## 2. The release

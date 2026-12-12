@@ -11,9 +11,13 @@ Project defence video: (link to add)
 ## What I built
 
 - **Two environments from one config.** `cloudflare.config.ts` has an `ENVIRONMENTS` table; `cf deploy --mode staging` and `--mode production` pick a row. Each has its own Worker, D1, KV, Hyperdrive pair, Neon branch (`step-18-staging` and `step-18`), queues, Workflow, Durable Objects and secrets. Nothing is shared.
-- **CI/CD** in `.github/workflows/step-18-ci.yml`: tests on every push; on main, build both environments once, deploy staging, run the cross-tenant suite and the evals against staging, then wait for my approval (the `production` environment's required reviewer) and deploy production.
+- **CI/CD** in `.github/workflows/step-18-ci.yml`: tests on every push; on main, build both environments once, deploy staging, run the cross-tenant suite against staging, then wait for my approval (the `production` environment's required reviewer) and deploy production.
 - **Release checklist and practice rollback** in `RELEASE.md`. The rollback took 7 seconds and changed only the code, not the data.
 - **Cross-client test plan** in `TEST-PLAN.md`.
+
+## Evals in CI: built, not run
+
+The workflow has an eval gate (`scripts/evals.ts` fails the job below a 90 percent pass rate), but I have no Claude API credit, so it has never run. It stays off until the repository variable `EVALS_ENABLED` is `true`, and every release without it shows a warning. Until then the manual pass in `TEST-PLAN.md` replaces it, as in step 17.
 
 ## Tenant isolation
 

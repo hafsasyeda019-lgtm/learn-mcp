@@ -9,7 +9,11 @@
 #   deploy-staging       cf deploy --prebuilt of the staging build
 #   check-staging        the cross-tenant suite against the staging Neon
 #                        branch, then the evals against the staging server;
-#                        a failure (or a pass rate below the gate) stops here
+#                        a failure (or a pass rate below the gate) stops here.
+#                        The evals need Claude API credit, so they run only
+#                        when the repository variable EVALS_ENABLED is "true".
+#                        Otherwise the run says so, and the manual pass
+#                        (TEST-PLAN.md) is what I check before approving
 #   deploy-production    waits for approval (the "production" environment's
 #                        required reviewer), then cf deploy --prebuilt of the
 #                        production build made in the build job
@@ -183,9 +187,16 @@ jobs:
       - name: Cross-tenant suite against staging
         run: npm run build:widgets && npx vitest run test/tenancy --no-file-parallelism
       - name: Evals against the staging server (blocks the release below the gate)
+        if: vars.EVALS_ENABLED == 'true'
         run: node scripts/evals.ts
+      # Never skip quietly: the person approving production must see this.
+      - name: Evals not run (no Claude API credit)
+        if: vars.EVALS_ENABLED != 'true'
+        run: |
+          echo "::warning::Evals were NOT run (EVALS_ENABLED is not true). Do the manual pass in TEST-PLAN.md before approving production."
+          echo "Evals were **not run** in this release. The manual pass in TEST-PLAN.md replaces them." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && vars.EVALS_ENABLED == 'true'
         with: { name: eval-results, path: step-18-deploy-and-test/evals/results }
 
   deploy-production:
