@@ -1,0 +1,77 @@
+/* Shared styles. Colours use the host's variables (set by useHostStyles) and
+   fall back to our own light and dark colours. light-dark() follows the
+   color-scheme the host sets on the page. */
+:root {
+  --fg: var(--color-text-primary, light-dark(#1f2328, #e6e6e6));
+  --muted: var(--color-text-secondary, light-dark(#59636e, #a0a0a0));
+  --bg: var(--color-background-primary, light-dark(#ffffff, #1e1e1e));
+  --bg-soft: var(--color-background-secondary, light-dark(#f6f8fa, #2a2a2a));
+  --line: var(--color-border-primary, light-dark(#d1d9e0, #3d3d3d));
+  --accent: var(--color-text-info, light-dark(#0969da, #4493f8));
+  --danger: var(--color-text-danger, light-dark(#cf222e, #f85149));
+  --ok: var(--color-text-success, light-dark(#1a7f37, #3fb950));
+  color-scheme: light dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 12px;
+  font: 14px/1.4 var(--font-sans, system-ui, sans-serif);
+  color: var(--fg);
+  background: transparent;
+}
+h1 { font-size: 15px; margin: 0 0 8px; }
+.note { color: var(--muted); margin: 8px 0; }
+.error { color: var(--danger); }
+.ok { color: var(--ok); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--fg);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+select, input {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+
+/* Step 19: the component library. One accent colour for real data; an
+   estimate is striped (and labelled), so it never depends on colour alone. */
+h2 { font-size: 14px; margin: 0 0 8px; }
+.panel + .panel { margin-top: 16px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-top: 12px; }
+.cell { min-width: 0; }
+.cell.wide { grid-column: 1 / -1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--bg-soft); }
+.card-label, .card-change { color: var(--muted); font-size: 12px; }
+.card-value { font-size: 20px; line-height: 1.2; }
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: minmax(64px, 28%) 1fr auto; gap: 8px; align-items: center; margin: 4px 0; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { position: relative; background: var(--bg-soft); border-radius: 0 4px 4px 0; height: 14px; }
+.bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+.bar.estimate { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, transparent 3px 7px); border: 1px solid var(--accent); }
+.bar-value { font-variant-numeric: tabular-nums; text-align: right; }
+.bar-value small { color: var(--muted); }
+.target { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
+.track { background: var(--bg-soft); border-radius: 6px; height: 12px; overflow: hidden; margin: 8px 0 4px; }
+.fill { display: block; height: 100%; background: var(--accent); transition: width 0.4s; }
+.tops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.tops ol { margin: 4px 0; padding-left: 20px; }

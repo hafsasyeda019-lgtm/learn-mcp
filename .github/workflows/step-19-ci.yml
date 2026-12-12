@@ -1,0 +1,72 @@
+# Step 19: every push runs the architecture check, the typecheck and the whole
+# suite (cross-tenant tests included) on a throwaway Postgres. It needs no
+# secrets and deploys nothing: step 19 has no staging, and I deploy by hand.
+name: step-19 CI
+
+# Notes and screenshots at the top of the step folder are not a release, so
+# a push that changes only those starts nothing.
+on:
+  push:
+    paths: ["step-19-generative-ui-dashboard/**", "!step-19-generative-ui-dashboard/*.md", "!step-19-generative-ui-dashboard/*.png", ".github/workflows/step-19-ci.yml"]
+  pull_request:
+    paths: ["step-19-generative-ui-dashboard/**", "!step-19-generative-ui-dashboard/*.md", "!step-19-generative-ui-dashboard/*.png", ".github/workflows/step-19-ci.yml"]
+  workflow_dispatch:
+
+# A newer push replaces a run still going: only the latest result matters.
+concurrency:
+  group: step-19-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: step-19-generative-ui-dashboard
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # The image makes this user a SUPERUSER. Superusers can do everything
+          # whatever REVOKE says, so the tests use a plain owner made below,
+          # like Neon's neondb_owner, and never this one.
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-admin-password
+          POSTGRES_DB: neondb
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://neondb_owner:ci-only-owner-password@localhost:5432/neondb
+      APP_DB_PASSWORD: ci-only-connector-password-0000
+      APP_DATABASE_URL: postgresql://stockroom_app:ci-only-connector-password-0000@localhost:5432/neondb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md)
+        run: bash scripts/check-architecture.sh
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Make the database owner a plain role, as on Neon (not a superuser)
+        env:
+          PGPASSWORD: ci-only-admin-password
+        run: |
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neondb_owner LOGIN PASSWORD 'ci-only-owner-password' CREATEDB CREATEROLE BYPASSRLS;
+          ALTER DATABASE neondb OWNER TO neondb_owner;
+          SQL
+          # pgvector needs a superuser to install here (Neon lets its owner do it).
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+          psql -h localhost -U postgres -d template1 -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - name: Apply the Neon migrations to the throwaway database (shared and enterprise)
+        run: node scripts/migrate.ts
+      - name: Give the connector role its password
+        run: node scripts/set-app-password.ts
+      - name: Tests, cross-tenant suite included (one file at a time, as locally)
+        run: npm test -- --no-file-parallelism

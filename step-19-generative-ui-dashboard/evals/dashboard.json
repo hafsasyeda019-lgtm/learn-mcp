@@ -1,0 +1,25 @@
+{
+  "about": "Step 19 eval set: 20 realistic requests, with the tool, widget and dashboard panels each should lead to. 'panels' lists the panels that must be there (kind, or kind:group_by for a chart); the model may add others. 'also_ok' lists another tool that is a fair choice. D01 to D10 are the ten example intents in INTENTS.md; the rest check that the model does NOT reach for the dashboard when one chart, one table or a sentence is enough. Checked by test/eval-cases.test.ts, run by npm run evals -- --set dashboard, and by hand with evals/dashboard-pass.md.",
+  "cases": [
+    { "id": "D01", "persona": "manager", "prompt": "How did we do last quarter?", "tool": "show_dashboard", "args": {}, "panels": ["kpi", "chart:month"], "widget": "dashboard", "live": true },
+    { "id": "D02", "persona": "manager", "prompt": "Show me the sales forecast for the next few months.", "tool": "show_dashboard", "args": {}, "panels": ["forecast"], "widget": "dashboard", "live": true },
+    { "id": "D03", "persona": "manager", "prompt": "Are we on track for our monthly target this year?", "tool": "show_dashboard", "args": {}, "panels": ["chart:month"], "widget": "dashboard", "live": true },
+    { "id": "D04", "persona": "manager", "prompt": "Give me an overview of the business this year: the key numbers, best products and best customers.", "tool": "show_dashboard", "args": {}, "panels": ["kpi", "chart:product", "chart:customer"], "widget": "dashboard", "live": true },
+    { "id": "D05", "persona": "manager", "prompt": "Where are we losing sales? Show me quiet customers and products that haven't sold since October.", "tool": "show_dashboard", "args": {}, "panels": ["inactive_customers", "unsold_products"], "widget": "dashboard", "live": true },
+    { "id": "D06", "persona": "manager", "prompt": "Compare our cities and our product categories for this year on one screen.", "tool": "show_dashboard", "args": {}, "panels": ["chart:city", "chart:category"], "widget": "dashboard", "live": true },
+    { "id": "D07", "persona": "staff", "prompt": "I'm about to call Al-Noor Traders. Show me their recent orders and our best products, so I know what to offer.", "tool": "show_dashboard", "args": {}, "panels": ["orders_table", "chart:product"], "widget": "dashboard", "live": true },
+    { "id": "D08", "persona": "staff", "prompt": "Show me what sells best with an order form, so I can place an order.", "tool": "show_dashboard", "args": {}, "panels": ["chart:product", "order_form"], "widget": "dashboard", "live": true },
+    { "id": "D09", "persona": "staff", "prompt": "What was I in the middle of? Show my draft order, my last import and my last report together.", "tool": "show_dashboard", "args": {}, "panels": ["draft", "import_status", "report_status"], "widget": "dashboard", "live": true },
+    { "id": "D10", "persona": "manager", "prompt": "Prepare the monthly sales review for November 2026.", "tool": "show_dashboard", "args": {}, "panels": ["kpi"], "widget": "dashboard", "live": true, "also_ok": ["get_company_settings", "get_company_playbook"] },
+    { "id": "D11", "persona": "manager", "prompt": "Chart our sales by month for this year.", "tool": "get_sales_summary", "args": { "group_by": "month" }, "widget": "sales-chart", "live": true },
+    { "id": "D12", "persona": "manager", "prompt": "Which products bring in the most revenue?", "tool": "get_sales_summary", "args": { "group_by": "product" }, "widget": "sales-chart", "live": true },
+    { "id": "D13", "persona": "manager", "prompt": "Who are our five biggest customers by sales?", "tool": "get_sales_summary", "args": { "group_by": "customer", "limit": 5 }, "widget": "sales-chart", "live": true },
+    { "id": "D14", "persona": "staff", "prompt": "Show me the latest orders.", "tool": "list_orders", "args": {}, "widget": "orders-table", "live": true },
+    { "id": "D15", "persona": "staff", "prompt": "I want to place an order for Al-Noor Traders. Open the form.", "tool": "open_order_form", "args": { "customer": "Al-Noor" }, "widget": "order-form", "live": true },
+    { "id": "D16", "persona": "manager", "prompt": "Make me a full sales report from January to March 2026.", "tool": "generate_sales_report", "args": { "from_month": "2026-01", "to_month": "2026-03" }, "widget": "task-status", "live": false },
+    { "id": "D17", "persona": "staff", "prompt": "What's in order SO-0042?", "tool": "get_order", "args": { "order_ref": "SO-0042" }, "widget": null, "live": true },
+    { "id": "D18", "persona": "staff", "prompt": "What's our policy on refunds for damaged stock?", "tool": "search_sales_policy", "args": {}, "widget": null, "live": true },
+    { "id": "D19", "persona": "staff", "prompt": "Add 10 gel pens to the order I'm building.", "tool": "add_to_draft", "args": {}, "widget": null, "live": false },
+    { "id": "D20", "persona": "manager", "prompt": "Which products have we sold at a different price than today's list price?", "tool": "answer_business_question", "args": { "question": "price_changes" }, "widget": null, "live": true }
+  ]
+}
