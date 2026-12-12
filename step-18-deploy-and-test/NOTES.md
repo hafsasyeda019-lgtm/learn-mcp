@@ -24,9 +24,15 @@ Project defence video: (link to add)
 
 Local values are in `.dev.vars` (dev), `.dev.vars.staging` and `.dev.vars.production` (the deployed signing secrets), all git-ignored. CI's secrets are in the GitHub environments `staging` and `production`. `EVAL_MCP_TOKEN` lasts one hour, so I refresh it just before a release.
 
+## Check questions
+
+1. Staging aur production ka database alag kyun? Taake testing ke waqt real customer data affect na ho. Staging mein changes safely test hote hain, jabke production ka actual business data protected rehta hai.
+2. Migration mein column delete karna kyun khatarnak hai? Rollback purana code restore kar sakta hai, lekin deleted column ka data automatically wapas nahi aata. Isliye important data permanently lose ho sakta hai.
+
+Practice questions (ungraded): 10 of 15 on the first try. To revise: 4, 8, 10, 12, 15.
+
 ## Reflection
 
-<!-- Three lines in my own words, written by me: -->
-- What I learned:
-- What was hard, and how I got past it:
-- What I will learn next on my own:
+- **What I learned:** Maine seekha ke CI/CD, rollback, smoke tests aur gradual deployment reliable releases ke liye bohat important hain.
+- **What was hard, and how I got past it:** Mushkil deployment, staging aur production ke differences samajhna tha. Maine seekha ke proper pipeline aur separate environments se release mistakes avoid hoti hain.
+- **What I will learn next on my own:** Main Cloudflare deployments, Worker secrets, database migrations aur automated cross-client evals ko practically implement karna seekhungi.

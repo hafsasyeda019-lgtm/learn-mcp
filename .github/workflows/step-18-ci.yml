@@ -131,6 +131,14 @@ jobs:
           cache: npm
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - run: npm ci
+      # A token pasted with a curl command around it once ended up in the log.
+      # Stop before any tool can print it, and never echo the value here.
+      - name: Check the Cloudflare token is only a token
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || "$CLOUDFLARE_API_TOKEN" =~ [[:space:]] ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is empty or has spaces in it. Paste only the token."
+            exit 1
+          fi
       # Schema first, code second: migrations only add, so the old code still
       # runs on the new schema while the deploy happens.
       - name: Migrate staging (D1 sign-in database and the Neon step-18-staging branch)
@@ -197,6 +205,14 @@ jobs:
           cache: npm
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - run: npm ci
+      # A token pasted with a curl command around it once ended up in the log.
+      # Stop before any tool can print it, and never echo the value here.
+      - name: Check the Cloudflare token is only a token
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || "$CLOUDFLARE_API_TOKEN" =~ [[:space:]] ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is empty or has spaces in it. Paste only the token."
+            exit 1
+          fi
       - name: Migrate production (D1 sign-in database and the Neon step-18 branch)
         run: npm run db:migrate:remote && node scripts/migrate.ts --prod
       - uses: actions/download-artifact@v4
