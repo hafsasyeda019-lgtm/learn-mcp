@@ -1,0 +1,205 @@
+# Step 18: CI/CD. Every push runs the tests; a push to main also builds both
+# environments once, deploys staging, checks staging (cross-tenant suite and
+# evals), and then waits for a person to approve production.
+#
+#   test                 every push and PR: architecture check, typecheck,
+#                        the whole suite on a throwaway Postgres (as step 17)
+#   build                main only: cf build for staging AND production, from
+#                        the same commit, uploaded as two artifacts
+#   deploy-staging       cf deploy --prebuilt of the staging build
+#   check-staging        the cross-tenant suite against the staging Neon
+#                        branch, then the evals against the staging server;
+#                        a failure (or a pass rate below the gate) stops here
+#   deploy-production    waits for approval (the "production" environment's
+#                        required reviewer), then cf deploy --prebuilt of the
+#                        production build made in the build job
+#
+# Repository settings this needs (Settings > Environments, never in this file):
+#   environment "staging":    secrets CLOUDFLARE_API_TOKEN, STAGING_DATABASE_URL,
+#                             APP_DB_PASSWORD, ANTHROPIC_API_KEY, EVAL_MCP_TOKEN
+#   environment "production": secrets CLOUDFLARE_API_TOKEN, PROD_DATABASE_URL;
+#                             Required reviewers: yourself (the manual approval)
+#   variable CLOUDFLARE_ACCOUNT_ID (the second account's id, not a secret)
+# EVAL_MCP_TOKEN expires: refresh it (MCP Inspector against staging) before a release.
+name: step-18 CI/CD
+
+# Notes and screenshots at the top of the step folder are not a release, so
+# a push that changes only those starts nothing.
+on:
+  push:
+    paths: ["step-18-deploy-and-test/**", "!step-18-deploy-and-test/*.md", "!step-18-deploy-and-test/*.png", ".github/workflows/step-18-ci.yml"]
+  pull_request:
+    paths: ["step-18-deploy-and-test/**", "!step-18-deploy-and-test/*.md", "!step-18-deploy-and-test/*.png", ".github/workflows/step-18-ci.yml"]
+  workflow_dispatch:
+
+# One release at a time: a second push to main waits instead of racing the first.
+concurrency:
+  group: step-18-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # The image makes this user a SUPERUSER. Superusers can do everything
+          # whatever REVOKE says, so the tests use a plain owner made below,
+          # like Neon's neondb_owner, and never this one.
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-admin-password
+          POSTGRES_DB: neondb
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://neondb_owner:ci-only-owner-password@localhost:5432/neondb
+      APP_DB_PASSWORD: ci-only-connector-password-0000
+      APP_DATABASE_URL: postgresql://stockroom_app:ci-only-connector-password-0000@localhost:5432/neondb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md)
+        run: bash scripts/check-architecture.sh
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Make the database owner a plain role, as on Neon (not a superuser)
+        env:
+          PGPASSWORD: ci-only-admin-password
+        run: |
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neondb_owner LOGIN PASSWORD 'ci-only-owner-password' CREATEDB CREATEROLE BYPASSRLS;
+          ALTER DATABASE neondb OWNER TO neondb_owner;
+          SQL
+          # pgvector needs a superuser to install here (Neon lets its owner do it).
+          psql -h localhost -U postgres -d neondb -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+          psql -h localhost -U postgres -d template1 -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - name: Apply the Neon migrations to the throwaway database (shared and enterprise)
+        run: node scripts/migrate.ts
+      - name: Give the connector role its password
+        run: node scripts/set-app-password.ts
+      - name: Tests, cross-tenant suite included (one file at a time, as locally)
+        run: npm test -- --no-file-parallelism
+
+  build:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - run: npm run build:widgets
+      # One build per environment (each has its own resource ids), both from
+      # this commit, before anything ships. The deploy jobs never rebuild.
+      - name: Build staging
+        run: npx cf build --mode staging && mv .cloudflare/output ../build-staging
+      - name: Build production
+        run: npx cf build --mode production && mv .cloudflare/output ../build-production
+      - uses: actions/upload-artifact@v4
+        with: { name: build-staging, path: build-staging, include-hidden-files: true }
+      - uses: actions/upload-artifact@v4
+        with: { name: build-production, path: build-production, include-hidden-files: true }
+
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      # Schema first, code second: migrations only add, so the old code still
+      # runs on the new schema while the deploy happens.
+      - name: Migrate staging (D1 sign-in database and the Neon step-18-staging branch)
+        run: npm run db:migrate:remote:staging && node scripts/migrate.ts --staging
+      - uses: actions/download-artifact@v4
+        with: { name: build-staging, path: step-18-deploy-and-test/.cloudflare/output }
+      - name: Deploy the staging build
+        run: npx cf deploy --prebuilt
+
+  check-staging:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      # The cross-tenant suite runs against the STAGING branch: the owner for
+      # test setup, the connector role (NOBYPASSRLS) as the Worker's binding.
+      DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+      EVAL_MCP_URL: https://learn-mcp-step-18-staging.busterblocking.workers.dev/mcp
+      EVAL_MIN_PASS_RATE: "0.9"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Connector connection string for staging (built here, never printed)
+        # Same recipe as scripts/setup-env.ts: the owner's host, the connector
+        # role's password. add-mask hides it in every later log line.
+        run: |
+          node -e '
+            const u = new URL(process.env.DATABASE_URL);
+            const s = `postgresql://stockroom_app:${encodeURIComponent(process.env.APP_DB_PASSWORD)}@${u.host.replace("-pooler", "")}/neondb?sslmode=require`;
+            console.log("::add-mask::" + s);
+            require("fs").appendFileSync(process.env.GITHUB_ENV, `APP_DATABASE_URL=${s}\n`);
+          '
+      - name: Cross-tenant suite against staging
+        run: npm run build:widgets && npx vitest run test/tenancy --no-file-parallelism
+      - name: Evals against the staging server (blocks the release below the gate)
+        run: node scripts/evals.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: eval-results, path: step-18-deploy-and-test/evals/results }
+
+  deploy-production:
+    needs: [build, check-staging]
+    runs-on: ubuntu-latest
+    # The manual approval: this environment has a required reviewer, so the
+    # job waits here until you press "Approve and deploy" in the Actions tab.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate production (D1 sign-in database and the Neon step-18 branch)
+        run: npm run db:migrate:remote && node scripts/migrate.ts --prod
+      - uses: actions/download-artifact@v4
+        with: { name: build-production, path: step-18-deploy-and-test/.cloudflare/output }
+      - name: Deploy the production build
+        run: npx cf deploy --prebuilt
