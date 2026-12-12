@@ -94,7 +94,7 @@ I changed the most webhook subscriptions one person may keep from 5 to 6 (`MAX_S
 
 ## Defence video
 
-*(Link here.)*
+https://www.loom.com/share/08f37c9cd25d465d950c77c40600206b
 
 ## Reflection
 
