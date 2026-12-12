@@ -1,0 +1,18 @@
+{
+  // The widgets run in the browser (inside the chat's sandboxed frame), so
+  // they get the DOM types and JSX, unlike the Worker code. Vite bundles them;
+  // tsc only type-checks.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "isolatedModules": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
