@@ -2,15 +2,13 @@
 
 Live `/mcp` URL: https://learn-mcp-step-06.hafsasyeda019.workers.dev/mcp
 
-> ✏️ Draft written with Claude. Reword it in your own words before you commit.
+> **Server status (13 December 2026):** this server is only partly live. Sign-in still answers, but the tools can't reach their data, because I deleted its Hyperdrive connection to stay under Cloudflare's free limit of 10 when I built step 11. The Neon branch is still there. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-06-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+
 
 ## Setup
-
-- Neon branches: `production → step-05 → step-06 → step-06-dev`.
-  `step-06` is what the live Worker uses; `step-06-dev` is for local dev and the tests.
-- Sign-in data: D1 `learn-mcp-step-06-auth`. Sales data: Neon, reached **only through Hyperdrive**.
-- Migrations `005_connector_role.sql` and `006_row_level_security.sql` ran on both branches
-  (`npm run db:migrate:neon` and `npm run db:migrate:prod`).
+- step-06 is connected to the live Worker, while step-06-dev is used for local development and testing.
+- Sign-in data is stored in D1, and sales data is stored in Neon through Hyperdrive only.
+- Migrations 005 and 006 were successfully applied to both branches.
 
 ## Two roles (least privilege)
 

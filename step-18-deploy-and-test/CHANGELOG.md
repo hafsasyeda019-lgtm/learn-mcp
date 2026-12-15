@@ -1,5 +1,9 @@
 # Changelog
 
+## After 0.18.0, 2026-12-13
+
+- Company invitations expire after 3 days instead of 7 (`INVITATION_DAYS` in `src/company.ts`).
+
 ## 0.18.0, 2026-12-11
 
 - Two environments from one `cloudflare.config.ts` (`--mode staging` and `--mode production`), each with its own D1, KV, Hyperdrive pair (Neon branches `step-18-staging` and `step-18`), queues, Workflow and Durable Objects.

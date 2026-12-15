@@ -2,19 +2,14 @@
 
 Live `/mcp` URL: https://learn-mcp-step-07.hafsasyeda019.workers.dev/mcp
 
-> ✏️ Draft written with Claude. Reword it in your own words before you commit.
+> **Server status (13 December 2026):** this server is only partly live. Sign-in still answers, but the tools can't reach their data, because I deleted its Hyperdrive connection to stay under Cloudflare's free limit of 10 when I built step 12. The Neon branch is still there. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-07-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+
 
 ## Setup
 
-- Neon branches: `production → step-05 → step-06 → step-07 → step-07-dev`.
-  `step-07` is what the live Worker uses; `step-07-dev` is for local dev and the tests.
-- Each of those two branches holds **two databases**: `neondb` (shared tier) and
-  `stockroom_enterprise` (the enterprise tier's dedicated database).
-  `npm run db:migrate:all` applies the same migrations to both, on both branches.
-- Two Hyperdrive configs, both caching off: `learn-mcp-step-07` (shared) and
-  `learn-mcp-step-07-enterprise` (dedicated).
-- Sign-in data: D1 `learn-mcp-step-07-auth`, now with a `tenant` table (company → tier).
-- Settings cache: KV `learn-mcp-step-07-cache`, keys `org:<orgId>:settings`.
+- step-07 is used by the live Worker, while step-07-dev is used for testing and development.
+- Each branch has two databases: one shared and one dedicated for enterprise customers.
+- Hyperdrive connects to both databases, D1 stores sign-in and company tier details, and KV caches company settings.
 
 ## What changed
 

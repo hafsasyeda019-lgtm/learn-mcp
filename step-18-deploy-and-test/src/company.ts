@@ -105,7 +105,7 @@ export async function listMyCompanies(db: D1Database, ctx: TenantContext): Promi
 // A problem the admin can fix (already a member, can't remove yourself...).
 export class MemberError extends Error {}
 
-const INVITATION_DAYS = 7;
+const INVITATION_DAYS = 3; // my change (step 18 defence): was 7
 
 export async function inviteMember(
   db: D1Database,

@@ -2,6 +2,8 @@
 
 Live `/mcp` URL: https://learn-mcp-step-09.hafsasyeda019.workers.dev/mcp
 
+> **Server status (13 December 2026):** this server is only partly live. Sign-in still answers, but the tools can't reach their data, because I deleted its Hyperdrive connection to stay under Cloudflare's free limit of 10 when I built step 14. The Neon branch is still there. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-09-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+
 ## Setup
 
 - Neon branches: `step-08 → step-09 → step-09-dev`. `step-09` is what the live Worker uses; `step-09-dev` is for local dev and the tests.

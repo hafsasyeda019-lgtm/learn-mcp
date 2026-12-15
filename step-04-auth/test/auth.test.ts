@@ -59,8 +59,8 @@ describe("the company page", () => {
 });
 
 describe("tenant isolation: one user's notes", () => {
-  it(async () => {
-    const ayesha = await connec"can't be listed, read or deleted by another user, even in the same company", tUser({ name: "Ayesha" });
+  it("can't be listed, read or deleted by another user, even in the same company", async () => {
+    const ayesha = await connectUser({ name: "Ayesha" });
     // Bilal joins Ayesha's company as a member, then connects for that company.
     const bilalOwn = await connectUser({ name: "Bilal" });
     await addMember(ayesha.orgId, bilalOwn.userId, "member");

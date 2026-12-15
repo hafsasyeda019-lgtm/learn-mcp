@@ -2,19 +2,16 @@
 
 Live `/mcp` URL: https://learn-mcp-step-08.hafsasyeda019.workers.dev/mcp
 
-> ✏️ Draft written with Claude. Reword it in your own words before you commit.
+> **Server status (13 December 2026):** this server is only partly live. Sign-in still answers, but the tools can't reach their data, because I deleted its Hyperdrive connection to stay under Cloudflare's free limit of 10 when I built step 13. The Neon branch is still there. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-08-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+
 
 Defence video: https://www.loom.com/share/33e687cdbcef48cab216426fb7a4e859
 
 ## Setup
 
-- Neon branches: `production → … → step-07 → step-08 → step-08-dev`.
-  `step-08` is what the live Worker uses; `step-08-dev` is for local dev, the tests and the eval.
-- Both branches hold `neondb` (shared tier) and `stockroom_enterprise` (enterprise tier);
-  migration `008_policy_search.sql` ran on all four with `npm run db:migrate:all`.
-- New resources: D1 `learn-mcp-step-08-auth`, KV `learn-mcp-step-08-cache`, Hyperdrive
-  `learn-mcp-step-08` and `learn-mcp-step-08-enterprise` (caching off), and the Worker's `AI` binding.
-
+step-08 is used by the live Worker, while step-08-dev is used for development, testing, and evaluation.
+Migration 008 was applied to all four databases.
+New resources include D1 for sign-in, KV for caching settings, two Hyperdrive connections, and the Worker's AI binding.
 ## What changed
 
 - `db/migrations/008_policy_search.sql`: pgvector, `policy_documents` and `policy_passages`

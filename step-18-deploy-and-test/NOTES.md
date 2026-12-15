@@ -2,7 +2,7 @@
 
 Live `/mcp` URL (production): https://learn-mcp-step-18.busterblocking.workers.dev/mcp
 
-Staging: https://learn-mcp-step-18-staging.busterblocking.workers.dev/mcp
+Staging: https://learn-mcp-step-18-staging.busterblocking.workers.dev/mcp (retired after the release: its two Hyperdrive connections were deleted to make room for steps 19 and 20, so its tools have no data now)
 
 Deployed on my second Cloudflare account. No custom domain (I don't own one), so both use workers.dev addresses.
 
@@ -14,6 +14,10 @@ Project defence video: https://www.loom.com/share/1f439feb2ab54cf6a8d844bea4cd5c
 - **CI/CD** in `.github/workflows/step-18-ci.yml`: tests on every push; on main, build both environments once, deploy staging, run the cross-tenant suite against staging, then wait for my approval (the `production` environment's required reviewer) and deploy production.
 - **Release checklist and practice rollback** in `RELEASE.md`. The rollback took 7 seconds and changed only the code, not the data.
 - **Cross-client test plan** in `TEST-PLAN.md`.
+
+## My change (defence): invitations last 3 days, not 7
+
+`INVITATION_DAYS` in `src/company.ts` went from 7 to 3. An invitation lets someone into a company's data, so a forgotten one shouldn't stay open for long. If it expires, an admin sends a new one. Tested on my computer (392 of 392 pass). It came after the last CI release, when staging was already retired, so CI did not release it.
 
 ## Evals in CI: built, not run
 

@@ -2,16 +2,14 @@
 
 Live `/mcp` URL: https://learn-mcp-step-05.hafsasyeda019.workers.dev/mcp
 
-> ✏️ Draft written with Claude. Reword it in your own words before you commit.
+> **Server status (13 December 2026):** this server no longer works. The URL still answers, but sign-in fails, because I deleted its D1 sign-in database to stay under Cloudflare's free limit of 10 databases when I built step 15. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-05-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+
 
 ## Setup
 
-- Neon project `my-first-project` (AWS Singapore), branches `production` → `step-05` → `dev`.
-  `step-05` is this step's own database; `dev` is the sandbox where migrations are tried first.
-- Sign-in data stays in D1 (`learn-mcp-step-05-auth`). Sales data lives in Neon.
-- Migrations: `db/migrations/001` to `004`, applied in order by `npm run db:migrate:neon`.
-  The table `schema_migrations` remembers which files have run, and each file runs in one
-  transaction, so a failed file leaves nothing half-done.
+- We use Neon for sales data, with separate databases for production, this step, and development.
+- Sign-in data is stored in D1, while sales data is stored in Neon.
+- We run migrations from 001 to 004 in order. The system tracks completed migrations, and if one fails, it doesn't leave incomplete changes.
 
 ## The flat spreadsheet (001) and its problems
 

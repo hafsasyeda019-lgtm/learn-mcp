@@ -2,6 +2,8 @@
 
 **Live MCP URL:** https://learn-mcp-step-04.hafsasyeda019.workers.dev/mcp
 
+> **Server status (13 December 2026):** this server no longer works. The URL still answers, but sign-in fails, because I deleted its D1 sign-in database to stay under Cloudflare's free limit of 10 databases when I built step 14. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-04-done` tag. Steps 11 to 20 are still live and use the same sign-in design.
+
 **Defence video:** https://www.loom.com/share/084c43c6d9f94bb0b65cfe1bd973d833
 
 The step 03 notes server, now behind OAuth sign-in. Better Auth runs inside the Worker as the authorization server, with its data (users, sessions, companies, members, OAuth clients and tokens) in its own D1 database, `learn-mcp-step-04-auth`. Every user belongs to a company with a role (`admin` or `member`), and a first sign-up creates a personal company with the new user as its admin. Notes live in their own KV namespace, `learn-mcp-step-04-notes`, under keys that start with the company and the user: `org:<orgId>:user:<userId>:note:<noteId>`.
@@ -53,16 +55,18 @@ The step 03 notes server, now behind OAuth sign-in. Better Auth runs inside the 
 
 ## My change: skip the company page for one company
 
-_(Put this in your own words.)_ Change in `src/auth-options.ts` (`shouldRedirect`): someone in only one company goes straight from sign-in to the consent page. Anyone in two or more companies still sees the picker. Trade-off: one click fewer, but you no longer see the company named before you allow access. Tests: `test/auth.test.ts`, "the company page". Tests now: 38 pass.
+I changed the code so users with only one company go directly to the consent page.
+Users with two or more companies still see the company selection page.
+This saves one click, and all 38 tests passed.
 
-## Security choices (draft, check them and put them in your own words)
+## Security choices 
+- The server checks every token to make sure it is valid and has the correct permissions.
+- Company and user roles come from trusted data, not from the tool input.
+- Admin permission is checked every time someone lists company members.
+- The old broadcast was removed because it could share information between different companies.
+- Sign-in pages cannot be opened inside another website, preventing fake clicks on Allow.
+- Local and online secrets are stored separately and use different values.
 
-- Tokens are checked on the server for every call: signature, issuer, audience (this `/mcp` only), expiry and scope.
-- The company comes only from the token, and the role comes from D1 on every call. No tool takes a company or user ID.
-- The admin check runs inside `list_company_members` on every call. Hiding the tool would not be enough.
-- Step 03's "notes changed" broadcast is gone. It reached every connected user, so it told other companies that someone changed something.
-- The sign-in pages forbid framing (`frame-ancestors 'none'`), so another site can't trick you into clicking Allow.
-- Secrets: `BETTER_AUTH_SECRET` is in `.dev.vars` locally (git-ignored) and a Wrangler secret online, and the two are different.
 
 ## Testing in the clients
 

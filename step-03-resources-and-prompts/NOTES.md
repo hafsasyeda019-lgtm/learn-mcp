@@ -32,28 +32,28 @@ curl.exe http://localhost:8787/mcp -H "Content-Type: application/json" -H "Accep
 
 The first window then shows `notifications/resources/list_changed`. Press Ctrl+C there to stop it. (Claude checked this under `wrangler dev` on 2026-12-07. An automated test can't hold the stream open in the Vitest pool, so this check is by hand.)
 
-## Tool, resource or prompt? (draft, check it and put it in your own words)
+## Tool, resource or prompt? 
 
 | Feature | Kind | Who picks it | Why |
 | --- | --- | --- | --- |
-| `list_notes` | Tool | The model | It takes choices the model makes (tag, page size, cursor) and the model needs it to find IDs |
-| `get_note` | Tool | The model | The model fetches a note when a task needs it. Kept beside the resource because not every client shows resources |
-| `create_note` | Tool | The model | It changes data, and only tools may have side effects |
-| `delete_note` | Tool | The model | It changes data permanently; `destructiveHint` lets the host ask first |
-| `note://{id}` | Resource | The app or the user | A note is fixed data with an address that a rep attaches on purpose |
-| `summarize_notes` | Prompt | The user | A task people repeat, started from a menu with one optional argument |
+| `list_notes` | Tool | The model | The model decides the tag and the page, and needs this list to find a note's ID |
+| `get_note` | Tool | The model | The model opens one note when it needs it. I kept it as well as the resource, because some apps don't show resources |
+| `create_note` | Tool | The model | It adds a new note, so it changes data, and only a tool should change data |
+| `delete_note` | Tool | The model | It removes a note for good, so `destructiveHint` tells the app to ask the user first |
+| `note://{id}` | Resource | The app or the user | A note is just data with its own address. The user attaches it to the chat when they want it |
+| `summarize_notes` | Prompt | The user | A job people do again and again. The user picks it from a menu, and can add a tag |
 
-Possible moves: none needed now. Later, the summary procedure fits better as a skill (step 10).
+Nothing needs to move now. Later the summary steps can become a skill (step 10).
 
-## Why prompts are rare, and how a skill differs (draft)
+## Why prompts are rare, and how a skill is different
 
-- **Who picks it.** A prompt waits for the user to choose it from a menu. A skill is offered to the model, which loads it when the task needs it, so the user doesn't have to know it exists.
-- **When it loads.** A prompt's text arrives only when the user runs it. A skill shows the model a short description first and loads the full instructions only when they are needed, which keeps the context small.
-- **Across clients.** Clients show prompts in different ways (or not at all), so a prompt can be invisible. A skill is served as a `skill://` resource and read by the model, so it works the same wherever the model can read resources.
+- **Who picks it.** The user has to find a prompt in a menu. The model picks a skill by itself when the job needs it, so the user doesn't even need to know about it.
+- **When it loads.** A prompt's text comes only when the user runs it. A skill first shows the model a short line about itself, and the full steps come only when needed, so the chat stays small.
+- **In different apps.** Every app shows prompts differently, and some don't show them at all. A skill is a `skill://` resource that the model reads, so it works the same in every app that can read resources.
 
 ## Testing in the clients
 
-Tested on 2026-12-07 (check this matches what you saw, and reword it).
+Tested on 2026-12-07.
 
 | Client | Prompt (`summarize_notes`) | Note resources (`note://{id}`) | Screenshot |
 | --- | --- | --- | --- |
