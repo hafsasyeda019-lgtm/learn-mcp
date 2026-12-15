@@ -1,8 +1,8 @@
 # Step 09 notes: Generative UI with MCP Apps
 
-Live `/mcp` URL: https://learn-mcp-step-09.hafsasyeda019.workers.dev/mcp
+Live `/mcp` URL: https://learn-mcp-step-09.f7671825.workers.dev/mcp
 
-> **Server status (13 December 2026):** this server is only partly live. Sign-in still answers, but the tools can't reach their data, because I deleted its Hyperdrive connection to stay under Cloudflare's free limit of 10 when I built step 14. The Neon branch is still there. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-09-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+> **Server status (15 December 2026):** this server is live again at the URL above. I had deleted its first sign-in database or Hyperdrive connection to stay under Cloudflare's free limit of 10 while building later steps, so I redeployed the same code on a second free Cloudflare account, with its D1 sign-in database, its KV cache and two Hyperdrive connections to the same Neon branch. The old `hafsasyeda019.workers.dev` address no longer works. Accounts made before 15 December are not on this server, so sign up again to test it.
 
 ## Setup
 

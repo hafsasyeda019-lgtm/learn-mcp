@@ -1,8 +1,8 @@
 # Step 05 notes: Relational Databases and Normal Forms with Neon
 
-Live `/mcp` URL: https://learn-mcp-step-05.hafsasyeda019.workers.dev/mcp
+Live `/mcp` URL: https://learn-mcp-step-05.f7671825.workers.dev/mcp
 
-> **Server status (13 December 2026):** this server no longer works. The URL still answers, but sign-in fails, because I deleted its D1 sign-in database to stay under Cloudflare's free limit of 10 databases when I built step 15. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-05-done` tag. Steps 11 to 20 are still live and include this step's tools or their later versions.
+> **Server status (15 December 2026):** this server is live again at the URL above. I had deleted its first sign-in database or Hyperdrive connection to stay under Cloudflare's free limit of 10 while building later steps, so I redeployed the same code on a second free Cloudflare account, with its D1 sign-in database, connected to the same step-05 Neon branch. The old `hafsasyeda019.workers.dev` address no longer works. Accounts made before 15 December are not on this server, so sign up again to test it.
 
 
 ## Setup

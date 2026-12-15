@@ -14,7 +14,7 @@
 		{
 			"binding": "AUTH_DB",
 			"database_name": "learn-mcp-step-08-auth",
-			"database_id": "f77dd47c-d2da-4cb4-bac1-a70d836818d4",
+			"database_id": "e156bc9d-9b93-47d0-a368-6f7a34ceb6c6",
 			"migrations_dir": "migrations"
 		}
 	],
@@ -32,11 +32,11 @@
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "6c7bf19a4ac1424683180ef3fc47d53a"
+			"id": "0428410eb1844d2685f87f87be953bc6"
 		},
 		{
 			"binding": "HYPERDRIVE_ENTERPRISE",
-			"id": "f8ee14a896274864aa5c504e816f6e96"
+			"id": "f66eea5e31bd4a8f83c1c7854f695341"
 		}
 	],
 	// Step 07: a small cache for per-company settings. Every key starts with
@@ -45,7 +45,7 @@
 	"kv_namespaces": [
 		{
 			"binding": "CACHE",
-			"id": "d61b418e199b4f059985d06f714bd3bd"
+			"id": "0aea45327c904696b954d72571e05042"
 		}
 	],
 	// Step 08: Workers AI, for embeddings (@cf/baai/bge-m3, 1,024 numbers per
@@ -59,7 +59,7 @@
 	// issuer and the MCP resource. Locally, .dev.vars overrides it with
 	// http://localhost:8787. Not a secret.
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-08.hafsasyeda019.workers.dev"
+		"BETTER_AUTH_URL": "https://learn-mcp-step-08.f7671825.workers.dev"
 	},
 	// Some packages import Zod as "zod", others as "zod/v4". Bundled separately,
 	// that gives two copies of Zod and the Worker stops at startup with

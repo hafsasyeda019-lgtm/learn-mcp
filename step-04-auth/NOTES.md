@@ -1,8 +1,8 @@
 # Step 04 notes: Sign-in with Better Auth and D1
 
-**Live MCP URL:** https://learn-mcp-step-04.hafsasyeda019.workers.dev/mcp
+**Live MCP URL:** https://learn-mcp-step-04.f7671825.workers.dev/mcp
 
-> **Server status (13 December 2026):** this server no longer works. The URL still answers, but sign-in fails, because I deleted its D1 sign-in database to stay under Cloudflare's free limit of 10 databases when I built step 14. It worked when I finished this step: the screenshots in this folder show it in Claude and ChatGPT, and the code is at the `step-04-done` tag. Steps 11 to 20 are still live and use the same sign-in design.
+> **Server status (15 December 2026):** this server is live again at the URL above. I had deleted its first sign-in database or Hyperdrive connection to stay under Cloudflare's free limit of 10 while building later steps, so I redeployed the same code on a second free Cloudflare account, with its D1 sign-in database and its KV notes store. The old `hafsasyeda019.workers.dev` address no longer works. Accounts made before 15 December are not on this server, so sign up again to test it.
 
 **Defence video:** https://www.loom.com/share/084c43c6d9f94bb0b65cfe1bd973d833
 
