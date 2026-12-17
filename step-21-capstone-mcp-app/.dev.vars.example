@@ -1,0 +1,44 @@
+# Stockroom Inventory's local secrets. Copy this file to .dev.vars and fill in
+# real values. Never commit .dev.vars (it is in .gitignore).
+
+# Signs Better Auth's cookies and OAuth requests. At least 32 random characters.
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# Seals the "are you sure?" confirmations (src/confirm.ts). At least 32 random
+# characters, different from BETTER_AUTH_SECRET. Same command as above.
+CONFIRM_STATE_KEY=replace-with-at-least-32-random-characters
+
+# Locally the Worker runs at localhost:8787. The deployed address is BETTER_AUTH_URL in cloudflare.config.ts.
+BETTER_AUTH_URL=http://localhost:8787
+
+# OWNER connection strings (neondb_owner) of the Neon project
+# stockroom-inventory, for the migration, seed, password and Hyperdrive
+# scripts and for test setup only. The Worker never uses them.
+# Neon console > the branch > Connect.
+#   DATABASE_URL          the main branch (local dev and tests)
+#   STAGING_DATABASE_URL  the staging branch (learn-mcp-step-21-staging)
+#   PROD_DATABASE_URL     the production branch (learn-mcp-step-21)
+DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-main-host/neondb?sslmode=verify-full
+STAGING_DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-staging-host/neondb?sslmode=verify-full
+PROD_DATABASE_URL=postgresql://neondb_owner:replace-with-password@replace-with-production-host/neondb?sslmode=verify-full
+
+# The connector role's password (migration 001 creates the role, without one;
+# npm run db:app-password:all sets it on every branch).
+# Generate one with:  node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+APP_DB_PASSWORD=replace-with-at-least-24-random-characters
+
+# The CONNECTOR connection string (stockroom_app) on main, used by the tests as
+# the Hyperdrive binding. `npm run setup:env` fills it in for you from
+# DATABASE_URL and APP_DB_PASSWORD.
+APP_DATABASE_URL=postgresql://stockroom_app:replace-with-app-password@replace-with-main-host/neondb?sslmode=require
+
+# The eval run (npm run evals, scripts/evals.ts). Costs a little per run.
+#   ANTHROPIC_API_KEY  from console.anthropic.com > API keys
+#   EVAL_MCP_URL       the STAGING Worker's /mcp
+#   EVAL_MCP_TOKEN     an access token for it: connect the MCP Inspector to
+#                      that URL, sign in, copy the access token. It expires:
+#                      get a fresh one for each run.
+ANTHROPIC_API_KEY=replace-with-your-key
+EVAL_MCP_URL=https://learn-mcp-step-21-staging.replace-with-subdomain.workers.dev/mcp
+EVAL_MCP_TOKEN=replace-with-a-fresh-access-token
